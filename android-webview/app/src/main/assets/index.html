@@ -210,23 +210,28 @@
         <span class="count"><span id="fileCount">0</span> Dateien</span>
       </button>
 
-      <h3 id="apiSection">Einstellungen · API-Schlüssel</h3>
+      <h3 id="freeSection">Kostenlos nutzen</h3>
+      <a class="btn" style="width:100%;justify-content:center;text-decoration:none;box-sizing:border-box"
+         href="https://chat.deepseek.com" target="_blank" rel="noopener">DeepSeek Free Chat öffnen</a>
+      <div class="hint">Der offizielle DeepSeek-Chat läuft im Browser und ist <b>kostenlos</b> (DeepSeek-Konto nötig, Registrierung auf chat.deepseek.com).</div>
+
+      <label for="orKey">OpenRouter-Key für Gratis-Modelle in dieser App</label>
+      <input id="orKey" type="password" autocomplete="off" placeholder="sk-or-…">
+      <div class="row">
+        <button id="saveOrKey" class="btn small primary" type="button">Speichern</button>
+        <a class="btn small" style="text-decoration:none" href="https://openrouter.ai/keys" target="_blank" rel="noopener">Key erstellen</a>
+      </div>
+      <div class="hint" id="freeModelsHint">Konto auf openrouter.ai erstellen (kostenlos, ohne Kreditkarte) → Key erstellen → hier einfügen. Dann unten ein Gratis-Modell wählen.</div>
+
+      <h3 id="apiSection">DeepSeek API · Guthaben nötig</h3>
       <label for="apiKey">DeepSeek API-Key (platform.deepseek.com)</label>
       <input id="apiKey" type="password" autocomplete="off" placeholder="sk-…">
       <div class="row">
         <button id="showKey" class="btn small" type="button">Anzeigen</button>
         <button id="saveKey" class="btn small primary" type="button">Speichern</button>
       </div>
-      <div class="warn">Der Key bleibt <b>nur auf diesem Tablet</b> und wird nur an die DeepSeek-API gesendet.
-        Niemals weitergeben! Die Harness-App ist Open Source und kostenlos – die API wird pro Nutzung abgerechnet (kleines Guthaben genügt).</div>
-
-      <h3 id="serverSection">Echtes dsh · Server &amp; Plugins</h3>
-      <div class="hint">Das Original-**dsh** läuft per Web-Oberfläche – auf dem Tablet selbst (Termux) oder auf einem PC im selben WLAN.
-        Die Adresse mit `?token=…` aus dem Terminal hier eintragen:</div>
-      <label for="serverUrl">dsh-Web-Adresse</label>
-      <input id="serverUrl" type="url" inputmode="url" placeholder="http://192.168.1.25:3080/?token=…">
-      <div class="row"><button id="openServer" class="btn small" type="button">dsh Web UI öffnen</button></div>
-      <div class="warn">Nur im eigenen WLAN / per Tailscale. Die Token-Adresse ist wie ein Passwort!</div>
+      <div class="warn">Die offizielle DeepSeek-API ist <b>kostenpflichtig</b> (Guthaben auf platform.deepseek.com). Für komplett kostenlos: oben OpenRouter oder den Free Chat nutzen.
+        Dein Key bleibt <b>nur auf diesem Tablet</b> – niemals weitergeben!</div>
 
       <h3 id="filesSection">Dateien auf dem Tablet</h3>
       <div id="fileList"><div class="hint">Noch keine Dateien. Code aus Antworten mit „💾 Speichern“ hierher übernehmen.</div></div>
@@ -257,7 +262,8 @@
           <li><b>Plugins</b> — Fähigkeiten mit Plugins erweitern oder eigene bauen.</li>
         </ol>
         <p class="more">Und vieles mehr …</p>
-        <div class="setupHint"><b>Zum Start:</b> links im Menü den API-Key eintragen und speichern.
+        <div class="setupHint"><b>Zum Start:</b> links im Menü den API-Key eintragen und speichern –
+        für komplett kostenlos einen OpenRouter-Key (Gratis-Modelle) oder direkt den DeepSeek Free Chat öffnen.
         Dann unten einfach beschreiben, was gebaut werden soll. Antworten mit Code kannst du mit
         <b>„Datei speichern“</b> direkt auf das Tablet herunterladen.</div>
       </div>
@@ -280,8 +286,13 @@
           </span>
           <span class="spacer"></span>
           <select id="model" aria-label="Modell">
-            <option value="deepseek-flash" selected>DeepSeek-V4-Flash</option>
-            <option value="deepseek-v4-pro">DeepSeek-V4-Pro</option>
+            <optgroup label="Kostenlos (OpenRouter)">
+              <option value="openrouter|openrouter/free" selected>Kostenlos · automatisch</option>
+            </optgroup>
+            <optgroup label="DeepSeek API (Guthaben nötig)">
+              <option value="deepseek|deepseek-flash">DeepSeek-V4-Flash</option>
+              <option value="deepseek|deepseek-v4-pro">DeepSeek-V4-Pro</option>
+            </optgroup>
           </select>
           <select id="thinking" aria-label="Nachdenken">
             <option value="enabled" selected>High</option>
@@ -310,13 +321,42 @@ let controller = null;
 
 // ---------- Einstellungen laden ----------
 $("apiKey").value = localStorage.getItem(LS.key) || "";
-$("model").value = localStorage.getItem(LS.model) || "deepseek-flash";
+$("orKey").value = localStorage.getItem("dshTablet.orKey") || "";
+let savedModel = localStorage.getItem(LS.model) || "openrouter|openrouter/free";
+if (!savedModel.includes("|")) savedModel = "deepseek|" + savedModel; // alte Werte wie "deepseek-flash"
+function applySavedModel(){
+  if ([...$("model").options].some(o => o.value === savedModel)) $("model").value = savedModel;
+}
+applySavedModel();
 $("mode").value = localStorage.getItem(LS.mode) || "coding";
 $("thinking").value = localStorage.getItem(LS.thinking) || "enabled";
-$("serverUrl").value = localStorage.getItem(LS.server) || "http://127.0.0.1:3080/";
 ["model","mode","thinking"].forEach(id => $(id).addEventListener("change", e =>
   localStorage.setItem(LS[id], e.target.value)));
-$("serverUrl").addEventListener("change", e => localStorage.setItem(LS.server, e.target.value.trim()));
+
+// ---------- Kostenlose OpenRouter-Modelle live laden (öffentliche Liste, kein Key nötig) ----------
+async function loadFreeModels(){
+  try {
+    const res = await fetch("https://openrouter.ai/api/v1/models");
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const data = await res.json();
+    const free = (data.data || []).filter(m => {
+      const p = m.pricing || {};
+      return parseFloat(p.prompt) === 0 && parseFloat(p.completion) === 0 && !/lyria/.test(m.id);
+    });
+    free.sort((a,b) => (b.id.startsWith("deepseek/")?1:0) - (a.id.startsWith("deepseek/")?1:0));
+    const group = $("model").querySelector("optgroup");
+    group.innerHTML = '<option value="openrouter|openrouter/free">Kostenlos · automatisch</option>' +
+      free.map(m => '<option value="openrouter|' + m.id + '">' + m.id.replace(":free","") + " (gratis)</option>").join("");
+    applySavedModel();
+    const hasDS = free.some(m => m.id.startsWith("deepseek/"));
+    $("freeModelsHint").textContent = free.length + " kostenlose Modelle verfügbar" +
+      (hasDS ? " – DeepSeek ist dabei!" : " (DeepSeek ist gerade nicht dabei – Gratis-Angebote wechseln; die anderen Modelle funktionieren trotzdem).");
+  } catch (e) {
+    $("freeModelsHint").textContent = "Kostenlose Modelle konnten nicht geladen werden (" + e.message +
+      "). „Kostenlos · automatisch“ funktioniert trotzdem.";
+  }
+}
+loadFreeModels();
 
 // ---------- Seitenleiste / Navigation ----------
 function openSidebar(scrollToId){
@@ -330,7 +370,7 @@ function openSidebar(scrollToId){
 function closeSidebar(){ $("sidebar").classList.remove("open"); $("scrim").classList.remove("show"); }
 $("menuBtn").onclick = () => { $("sidebar").classList.contains("open") ? closeSidebar() : openSidebar(); };
 $("scrim").onclick = closeSidebar;
-$("navPlugins").onclick = () => openSidebar("serverSection");
+$("navPlugins").onclick = () => openSidebar("freeSection");
 $("navAuto").onclick = () => openSidebar("apiSection");
 $("navWorkspace").onclick = () => openSidebar("filesSection");
 $("plusBtn").onclick = () => openSidebar("filesSection");
@@ -344,11 +384,9 @@ $("saveKey").onclick = () => {
   localStorage.setItem(LS.key, $("apiKey").value.trim());
   alert($("apiKey").value.trim() ? "API-Key auf diesem Tablet gespeichert." : "Kein Key eingegeben.");
 };
-$("openServer").onclick = () => {
-  const u = $("serverUrl").value.trim();
-  if (!u) { alert("Bitte zuerst die dsh-Adresse eintragen (mit ?token=… aus dem Terminal)."); return; }
-  localStorage.setItem(LS.server, u);
-  window.open(u, "_blank");
+$("saveOrKey").onclick = () => {
+  localStorage.setItem("dshTablet.orKey", $("orKey").value.trim());
+  alert($("orKey").value.trim() ? "OpenRouter-Key gespeichert – jetzt unten ein Gratis-Modell wählen." : "Kein Key eingegeben.");
 };
 
 // ---------- Schnell-Aufgaben ----------
@@ -495,11 +533,19 @@ $("composer").addEventListener("submit", async e => {
   e.preventDefault();
   const text = $("input").value.trim();
   if (!text || controller) return;
-  const key = $("apiKey").value.trim();
+  const [provider, model] = $("model").value.split("|");
+  const key = (provider === "openrouter" ? $("orKey") : $("apiKey")).value.trim();
   if (!key) {
-    showError("Bitte zuerst links im Menü (☰) deinen DeepSeek-API-Key eintragen und speichern. " +
-      "Key erstellen: platform.deepseek.com → API Keys. Ohne Key kannst du \"Echtes dsh\" per Web-Oberfläche öffnen (Menü → Server & Plugins).");
-    openSidebar("apiSection"); return;
+    if (provider === "openrouter") {
+      showError("Für Gratis-Modelle: links im Menü (☰) einen kostenlosen OpenRouter-Key eintragen (openrouter.ai/keys – ohne Kreditkarte). " +
+        "Ganz ohne Key geht der DeepSeek Free Chat (Menü → Kostenlos nutzen).");
+      openSidebar("freeSection");
+    } else {
+      showError("Für die DeepSeek API: links im Menü (☰) deinen DeepSeek-API-Key eintragen (platform.deepseek.com → API Keys). " +
+        "Die API braucht Guthaben – für komplett kostenlos oben OpenRouter oder den Free Chat nutzen.");
+      openSidebar("apiSection");
+    }
+    return;
   }
   $("input").value = "";
   $("input").style.height = "auto";
@@ -513,14 +559,18 @@ $("composer").addEventListener("submit", async e => {
   controller = new AbortController();
   let answer = "", reasoning = "";
   try {
-    const res = await fetch("https://api.deepseek.com/chat/completions", {
+    const url = provider === "openrouter"
+      ? "https://openrouter.ai/api/v1/chat/completions"
+      : "https://api.deepseek.com/chat/completions";
+    const body = {
+      model, stream: true,
+      messages: [{role:"system", content: SYSTEM[$("mode").value]}, ...messages]
+    };
+    if (provider === "deepseek") body.thinking = { type: $("thinking").value };
+    const res = await fetch(url, {
       method:"POST", signal: controller.signal,
       headers:{ "Content-Type":"application/json", "Authorization":"Bearer " + key },
-      body: JSON.stringify({
-        model: $("model").value, stream: true,
-        thinking: { type: $("thinking").value },
-        messages: [{role:"system", content: SYSTEM[$("mode").value]}, ...messages]
-      })
+      body: JSON.stringify(body)
     });
     if (!res.ok) throw new Error("HTTP " + res.status + ": " + (await res.text()).slice(0, 400));
     const reader = res.body.getReader(); const dec = new TextDecoder();
@@ -537,8 +587,9 @@ $("composer").addEventListener("submit", async e => {
         if (data === "[DONE]") continue;
         let j; try { j = JSON.parse(data); } catch { continue; }
         const d = j.choices?.[0]?.delta || {};
-        if (d.reasoning_content) {
-          reasoning += d.reasoning_content;
+        const think = d.reasoning_content || d.reasoning;
+        if (think) {
+          reasoning += think;
           thinkEl.hidden = false; thinkEl.textContent = reasoning;
         }
         if (d.content) { answer += d.content; textEl.innerHTML = renderMD(answer); scrollDown(); }
@@ -552,10 +603,10 @@ $("composer").addEventListener("submit", async e => {
       textEl.innerHTML = renderMD(answer || "(Abgebrochen.)");
     } else {
       console.error(err);
-      showError("Verbindung zur DeepSeek-API fehlgeschlagen: " + err.message +
-        "\n\nPrüfen: Internet an? API-Key richtig? Guthaben auf platform.deepseek.com vorhanden?" +
-        "\nFalls „Failed to fetch“ kommt: DeepSeek blockt evtl. den direkten Browser-Aufruf (CORS). " +
-        "Dann das echte dsh nutzen: Termux auf dem Tablet (siehe README) – dort läuft alles lokal.");
+      showError("Verbindung fehlgeschlagen: " + err.message +
+        (provider === "openrouter"
+          ? "\n\nPrüfen: Internet an? Key richtig (openrouter.ai/keys)? Gratis-Limit erreicht (ca. 50 Anfragen/Tag)? Anderes Gratis-Modell wählen."
+          : "\n\nPrüfen: Internet an? DeepSeek-Key richtig? Guthaben auf platform.deepseek.com vorhanden?"));
     }
   } finally {
     controller = null; setSending(false); scrollDown();
