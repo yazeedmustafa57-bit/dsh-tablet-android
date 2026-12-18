@@ -26,7 +26,7 @@ sed 's/<manifest/<manifest package="de.dshtablet"/' \
   --manifest "$WORK/AndroidManifest.xml" \
   -A android-webview/app/src/main/assets \
   --auto-add-overlay "$WORK/compiled.zip" \
-  --min-sdk-version 26 --target-sdk-version 35 --version-code 1 --version-name 1.0
+  --min-sdk-version 26 --target-sdk-version 35 --version-code 2 --version-name 2.0
 
 echo "== Java kompilieren + dexen =="
 javac -cp "$AJAR" -d "$WORK/classes" \
@@ -37,12 +37,16 @@ java -cp "$BT/lib/d8.jar" com.android.tools.r8.D8 \
 
 echo "== Ausrichten + signieren =="
 "$ZIPALIGN" -p 4 "$WORK/app-unsigned.apk" "$WORK/app-aligned.apk"
-if [ ! -f "$WORK/debug.keystore" ]; then
-  keytool -genkeypair -keystore "$WORK/debug.keystore" -storepass android -keypass android \
+# WICHTIG: Signing-Key ausserhalb $WORK behalten, sonst ist jede APK anders signiert
+# und Android verweigert Updates ueber die alte Version.
+KEYSTORE="${DSH_KEYSTORE:-$HOME/.dsh-apk/debug.keystore}"
+mkdir -p "$(dirname "$KEYSTORE")"
+if [ ! -f "$KEYSTORE" ]; then
+  keytool -genkeypair -keystore "$KEYSTORE" -storepass android -keypass android \
     -alias dsh -keyalg RSA -keysize 2048 -validity 10000 \
     -dname "CN=DSH Tablet, O=DSH Tablet, C=DE" >/dev/null 2>&1
 fi
-java -jar "$BT/lib/apksigner.jar" sign --ks "$WORK/debug.keystore" \
+java -jar "$BT/lib/apksigner.jar" sign --ks "$KEYSTORE" \
   --ks-pass pass:android --key-pass pass:android \
   --out "$OUT" "$WORK/app-aligned.apk"
 java -jar "$BT/lib/apksigner.jar" verify --print-certs "$OUT" | head -3

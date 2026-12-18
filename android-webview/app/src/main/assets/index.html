@@ -3,156 +3,298 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b1220">
+<meta name="theme-color" content="#0a0b0d">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>DeepSeek Harness – Tablet</title>
+<title>DeepSeek Harness — Tablet</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <style>
   :root{
-    --bg:#0b1220; --panel:#121b2e; --panel2:#18233a; --line:#26334f;
-    --text:#e8eefc; --muted:#9fb0cc; --accent:#4d7cfe; --accent2:#22c55e;
-    --danger:#f87171; --radius:14px;
+    color-scheme: dark;
+    --bg:#0a0b0d;
+    --sidebar1:#20242c; --sidebar2:#191c21;
+    --panel:#14161a;
+    --composer:#1e2127;
+    --line:#2b2e35;
+    --text:#eceef2;
+    --muted:#9aa3af;
+    --faint:#6e7681;
+    --accent:#4d6bfe;
+    --hover:rgba(255,255,255,.06);
+    --selected:#2b2f38;
+    --bubble:#26292f;
+    --radius:14px;
   }
   *{box-sizing:border-box}
   html,body{height:100%}
-  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-    background:var(--bg);color:var(--text);display:flex;flex-direction:column}
-  header{display:flex;align-items:center;gap:10px;padding:10px 14px;
-    padding-top:max(10px,env(safe-area-inset-top));
-    background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
-  header h1{font-size:17px;margin:0;font-weight:700}
-  header .sub{font-size:12px;color:var(--muted)}
-  header .spacer{flex:1}
-  button{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);
-    border-radius:12px;padding:10px 14px;min-height:44px;cursor:pointer}
+  body{margin:0;font-family:-apple-system,system-ui,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    background:var(--bg);color:var(--text);display:flex;flex-direction:column;font-size:15px}
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   button:active{transform:scale(.98)}
-  button.primary{background:var(--accent);border-color:var(--accent);font-weight:700}
-  button.green{background:var(--accent2);border-color:var(--accent2);color:#06130a;font-weight:700}
-  button.small{padding:6px 10px;min-height:36px;font-size:13px;border-radius:10px}
-  button:disabled{opacity:.45}
+  svg{display:block;flex:0 0 auto}
+  .icon{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+  /* ---------- Mobile Kopfzeile (nur kleine Bildschirme) ---------- */
+  #mobileBar{display:none;align-items:center;gap:10px;padding:10px 14px;
+    padding-top:max(10px,env(safe-area-inset-top));
+    background:rgba(16,17,20,.92);border-bottom:1px solid #1e2025;position:sticky;top:0;z-index:30}
+  #mobileBar .logo{font-size:15px}
+  @media(max-width:899px){ #mobileBar{display:flex} }
+
   .layout{flex:1;display:flex;min-height:0}
-  aside{width:320px;max-width:85vw;background:var(--panel);border-right:1px solid var(--line);
-    padding:14px;overflow-y:auto;display:none}
-  aside.open{display:block}
-  @media(min-width:900px){ aside{display:block} #menuBtn{display:none} }
-  aside h2{font-size:14px;margin:18px 0 8px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
-  aside h2:first-child{margin-top:0}
-  label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
-  input,select,textarea{width:100%;background:#0d1526;color:var(--text);border:1px solid var(--line);
-    border-radius:10px;padding:11px;font:inherit;font-size:15px}
-  textarea{min-height:90px;resize:vertical}
-  .row{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
-  .hint{font-size:12.5px;color:var(--muted);line-height:1.45;margin-top:8px}
-  .warn{background:#2a1d12;border:1px solid #6b4a1f;color:#ffd9a0;border-radius:10px;
-    padding:10px;font-size:13px;line-height:1.45;margin-top:10px}
-  .ok{background:#0f2a1a;border:1px solid #1f6b3d;color:#b7f4cd;border-radius:10px;
-    padding:10px;font-size:13px;line-height:1.45;margin-top:10px}
-  main{flex:1;display:flex;flex-direction:column;min-width:0}
-  #chat{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:12px}
-  .msg{max-width:92%;padding:12px 14px;border-radius:var(--radius);line-height:1.55;font-size:15.5px;
-    white-space:pre-wrap;word-break:break-word}
-  .msg.user{align-self:flex-end;background:var(--accent);color:#fff}
-  .msg.assistant{align-self:flex-start;background:var(--panel2);border:1px solid var(--line);width:100%;max-width:100%}
-  .msg .role{font-size:11px;text-transform:uppercase;letter-spacing:.05em;opacity:.75;margin-bottom:6px;font-weight:700}
-  .msg pre{background:#070d18;border:1px solid var(--line);border-radius:10px;padding:10px;
-    overflow-x:auto;white-space:pre;font-size:13.5px;margin:10px 0}
-  .msg code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
-  .msg p{margin:6px 0}
-  .think{font-size:13px;color:var(--muted);border-left:3px solid var(--line);padding-left:10px;margin:8px 0;white-space:pre-wrap}
-  .chips{display:flex;gap:8px;overflow-x:auto;padding:8px 12px;border-top:1px solid var(--line)}
-  .chips button{white-space:nowrap;flex:0 0 auto}
-  #composer{display:flex;gap:8px;padding:10px 12px;padding-bottom:max(10px,env(safe-area-inset-bottom));
-    background:var(--panel);border-top:1px solid var(--line)}
-  #input{flex:1;background:#0d1526;border:1px solid var(--line);border-radius:14px;color:var(--text);
-    padding:12px;font:inherit;font-size:16px;min-height:48px;max-height:140px;resize:none}
-  .fileitem{border:1px solid var(--line);background:#0d1526;border-radius:10px;padding:10px;margin-top:8px}
-  .fileitem b{word-break:break-all}
-  .err{background:#2a1215;border:1px solid #7f2b33;color:#ffc4c9;border-radius:10px;padding:12px;font-size:14px;line-height:1.5}
+
+  /* ---------- Seitenleiste wie im DeepSeek-Harness-Fenster ---------- */
+  aside{width:272px;flex:0 0 auto;display:flex;flex-direction:column;
+    background:linear-gradient(180deg,var(--sidebar1),var(--sidebar2));
+    border-right:1px solid #14161a;min-height:0}
+  aside .scroll{flex:1;overflow-y:auto;padding:16px 14px 10px}
+  .logoRow{display:flex;align-items:center;gap:8px;padding:2px 6px 14px}
+  .logo{font-size:21px;font-weight:700;letter-spacing:-.04em;color:#fff;line-height:1}
+  .badge{font-size:9.5px;font-weight:700;letter-spacing:.14em;color:#dfe3ea;
+    border:1px solid #4a505c;border-radius:5px;padding:2.5px 6px;margin-top:1px}
+  #newSessionBtn{width:100%;display:flex;align-items:center;justify-content:center;gap:7px;
+    background:#2a2e36;border:1px solid #333842;border-radius:11px;padding:10px 12px;
+    font-size:14px;color:#eef1f6;margin-bottom:14px;min-height:42px}
+  #newSessionBtn:hover{background:#323743}
+  .navItem{width:100%;display:flex;align-items:center;gap:11px;padding:9px 11px;border-radius:10px;
+    color:#ccd2dc;font-size:14.5px;text-align:left;min-height:40px}
+  .navItem:hover{background:var(--hover)}
+  .navItem .icon{color:#aeb6c2}
+  .sideLabel{display:flex;align-items:center;justify-content:space-between;
+    color:var(--muted);font-size:13px;padding:16px 11px 7px}
+  .sideLabel .icons{display:flex;gap:13px;color:#8b93a1}
+  .sideLabel .icon{width:16px;height:16px}
+  .wsItem{width:100%;display:flex;align-items:center;gap:9px;padding:8px 11px;border-radius:10px;
+    color:#c3cad4;font-size:14px;text-align:left;min-height:38px}
+  .wsItem:hover{background:var(--hover)}
+  .wsItem.selected{background:var(--selected);color:#fff}
+  .wsItem .icon{width:17px;height:17px;color:#7d9bdc}
+  .wsItem .count{margin-left:auto;font-size:11.5px;color:var(--faint);background:#14161a;
+    border:1px solid var(--line);border-radius:20px;padding:1px 8px}
+  aside h3{font-size:11.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;
+    color:var(--faint);margin:20px 11px 8px}
+  aside label{display:block;font-size:12.5px;color:var(--muted);margin:10px 2px 5px}
+  aside input[type=text],aside input[type=password],aside input[type=url],aside textarea,aside select{
+    width:100%;background:#121419;color:var(--text);border:1px solid #2b2f38;border-radius:10px;
+    padding:10px 11px;font:inherit;font-size:14px;min-height:42px}
+  aside textarea{min-height:76px;resize:vertical}
+  aside .row{display:flex;gap:8px;align-items:center;margin-top:9px;flex-wrap:wrap}
+  .btn{display:inline-flex;align-items:center;gap:6px;background:#2a2e36;border:1px solid #363c47;
+    border-radius:10px;padding:8px 13px;min-height:38px;font-size:13.5px;color:#e8ecf3}
+  .btn:hover{background:#333947}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  .btn.small{padding:5px 10px;min-height:32px;font-size:12.5px;border-radius:9px}
+  .hint{font-size:12.5px;color:var(--muted);line-height:1.5;margin-top:8px}
+  .warn{background:#211a12;border:1px solid #4d3d22;color:#e8cfa0;border-radius:11px;
+    padding:10px 11px;font-size:12.5px;line-height:1.5;margin-top:10px}
+  .fileitem{border:1px solid #2b2f38;background:#14161b;border-radius:11px;padding:10px 11px;margin-top:8px}
+  .fileitem b{word-break:break-all;font-size:13.5px;font-weight:600}
+  .accountRow{display:flex;align-items:center;gap:10px;padding:12px 14px;
+    padding-bottom:max(12px,env(safe-area-inset-bottom));border-top:1px solid rgba(255,255,255,.06)}
+  .avatar{width:30px;height:30px;border-radius:50%;background:#2b2f38;border:1px solid #3a3f4a;
+    display:flex;align-items:center;justify-content:center;color:#c6cdd8}
+  .accountRow .name{font-size:13.5px}
+  .accountRow .sub{font-size:11px;color:var(--faint)}
+  @media(max-width:899px){
+    aside{position:fixed;inset:0 auto 0 0;z-index:50;transform:translateX(-102%);transition:transform .22s ease;
+      box-shadow:0 0 60px rgba(0,0,0,.6);max-width:86vw}
+    aside.open{transform:none}
+    #scrim{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:40}
+    #scrim.show{display:block}
+  }
+  @media(min-width:900px){ #scrim{display:none!important} }
+
+  /* ---------- Hauptbereich / Chat ---------- */
+  main{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--bg)}
+  #chat{flex:1;overflow-y:auto;padding:26px 18px 14px}
+  .chatInner{max-width:788px;margin:0 auto;display:flex;flex-direction:column;gap:22px}
+  .intro h1{font-size:24px;font-weight:650;letter-spacing:-.02em;margin:10px 0 8px}
+  .intro .lead{color:#c9cfda;line-height:1.6;margin:0 0 16px}
+  .intro ol{margin:0;padding-left:22px;color:#c9cfda;line-height:1.65}
+  .intro li{margin:7px 0}
+  .intro li b{color:#fff;font-weight:650}
+  .intro .more{color:#c9cfda;margin-top:14px}
+  .setupHint{margin-top:20px;border:1px solid var(--line);background:#121317;border-radius:14px;
+    padding:13px 15px;color:var(--muted);font-size:13.5px;line-height:1.55}
+  .setupHint b{color:#dfe4ee}
+  .msg{font-size:15.5px;line-height:1.65;word-break:break-word}
+  .msg.user{align-self:flex-end;max-width:78%;background:var(--bubble);color:#f0f2f6;
+    border-radius:20px;padding:9px 16px;white-space:pre-wrap}
+  .msg.assistant{align-self:stretch;white-space:normal}
+  .msg .role{display:none}
+  .msg p{margin:8px 0}
+  .msg pre{background:#141519;border:1px solid #26292f;border-radius:12px;padding:12px 14px;
+    overflow-x:auto;white-space:pre;font-size:13.5px;line-height:1.55;margin:12px 0 10px}
+  .msg code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .msg.assistant button[data-save],.msg.assistant button[data-copy]{margin:0 6px 4px 0}
+  .think{font-size:13px;color:var(--faint);margin:0 0 8px;white-space:pre-wrap}
+  .think::before{content:"› "}
+  .err{background:#241114;border:1px solid #5b2630;color:#f3c2c8;border-radius:12px;
+    padding:13px 15px;font-size:14px;line-height:1.55;white-space:pre-wrap}
   a{color:#8ab0ff}
+
+  .chips{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chips button{white-space:nowrap;flex:0 0 auto;border:1px solid var(--line);background:#15171c;
+    color:#c6cdd8;border-radius:20px;padding:8px 13px;font-size:13px;min-height:36px}
+  .chips button:hover{background:#1d2026;color:#fff}
+
+  /* ---------- Eingabebox wie bei DeepSeek ---------- */
+  .composerWrap{padding:6px 16px 4px;background:linear-gradient(180deg,transparent,var(--bg) 30%)}
+  .composerInner{max-width:788px;margin:0 auto}
+  #composer{background:var(--composer);border:1px solid #2e323b;border-radius:24px;
+    padding:14px 16px 10px;box-shadow:0 8px 30px rgba(0,0,0,.35)}
+  #input{width:100%;background:transparent;border:0;outline:none;resize:none;color:var(--text);
+    font:inherit;font-size:16px;line-height:1.5;min-height:26px;max-height:150px;padding:2px 2px 8px}
+  #input::placeholder{color:#7c8492}
+  .composerBar{display:flex;align-items:center;gap:10px}
+  .roundBtn{width:34px;height:34px;border-radius:50%;border:1px solid #3a3f4a;flex:0 0 auto;
+    display:flex;align-items:center;justify-content:center;color:#c9cfda}
+  .roundBtn:hover{background:var(--hover)}
+  #sendBtn{width:36px;height:36px;border-radius:50%;background:var(--accent);flex:0 0 auto;
+    display:flex;align-items:center;justify-content:center;color:#fff;margin-left:2px}
+  #sendBtn:disabled{opacity:.4}
+  #sendBtn svg{width:18px;height:18px;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+  #stopBtn{border:1px solid #3a3f4a;border-radius:18px;padding:7px 13px;font-size:13px;color:#f0f2f6;min-height:36px}
+  .composerBar select{background:transparent;border:0;color:#c9cfda;font:inherit;font-size:13.5px;
+    max-width:38vw;padding:6px 2px;min-height:34px}
+  .composerBar select:hover{color:#fff}
+  .composerBar .spacer{flex:1}
+  .modePill{display:flex;align-items:center;gap:6px;color:#c9cfda;font-size:13.5px}
+  .modePill .icon{width:16px;height:16px;color:#9aa3af}
+  .footNote{text-align:center;color:var(--faint);font-size:11.5px;padding:8px 0 max(8px,env(safe-area-inset-bottom))}
 </style>
 </head>
 <body>
-<header>
-  <button id="menuBtn" class="small" aria-label="Menü öffnen">☰</button>
-  <div>
-    <h1>DeepSeek Harness – Tablet</h1>
-    <div class="sub">Inoffizielle Tablet-Version · kein PC nötig · Deutsch</div>
-  </div>
-  <div class="spacer"></div>
-  <button id="filesBtn" class="small">📁 Dateien (<span id="fileCount">0</span>)</button>
-</header>
+
+<div id="mobileBar">
+  <button id="menuBtn" aria-label="Menü öffnen" style="padding:6px">
+    <svg class="icon" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+  </button>
+  <span class="logo">deepseek</span><span class="badge">HARNESS</span>
+  <span style="flex:1"></span>
+  <span style="font-size:11px;color:var(--faint)">Tablet · inoffiziell</span>
+</div>
+<div id="scrim"></div>
 
 <div class="layout">
   <aside id="sidebar">
-    <h2>1 · DeepSeek API-Key</h2>
-    <label for="apiKey">API-Key von platform.deepseek.com</label>
-    <input id="apiKey" type="password" autocomplete="off" placeholder="sk-…">
-    <div class="row">
-      <button id="showKey" class="small" type="button">Key anzeigen</button>
-      <button id="saveKey" class="small primary" type="button">Speichern</button>
+    <div class="scroll">
+      <div class="logoRow"><span class="logo">deepseek</span><span class="badge">HARNESS</span></div>
+
+      <button id="newSessionBtn" type="button">
+        <svg class="icon" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M12 5v14M5 12h14"/></svg>
+        New Session
+      </button>
+
+      <button class="navItem" id="navPlugins" type="button">
+        <svg class="icon" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="3.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="3.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>
+        Plugins
+      </button>
+      <button class="navItem" id="navAuto" type="button">
+        <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
+        Automatisierung
+      </button>
+
+      <div class="sideLabel"><span>Workspace</span>
+        <span class="icons">
+          <svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-3.8-3.8"/></svg>
+          <svg class="icon" viewBox="0 0 24 24"><path d="M4 8h10M18 8h2M4 16h4M12 16h8"/><circle cx="16" cy="8" r="2"/><circle cx="10" cy="16" r="2"/></svg>
+        </span>
+      </div>
+      <button class="wsItem selected" id="navWorkspace" type="button">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+        DSH Tablet
+        <span class="count"><span id="fileCount">0</span> Dateien</span>
+      </button>
+
+      <h3 id="apiSection">Einstellungen · API-Schlüssel</h3>
+      <label for="apiKey">DeepSeek API-Key (platform.deepseek.com)</label>
+      <input id="apiKey" type="password" autocomplete="off" placeholder="sk-…">
+      <div class="row">
+        <button id="showKey" class="btn small" type="button">Anzeigen</button>
+        <button id="saveKey" class="btn small primary" type="button">Speichern</button>
+      </div>
+      <div class="warn">Der Key bleibt <b>nur auf diesem Tablet</b> und wird nur an die DeepSeek-API gesendet.
+        Niemals weitergeben! Die Harness-App ist Open Source und kostenlos – die API wird pro Nutzung abgerechnet (kleines Guthaben genügt).</div>
+
+      <h3 id="serverSection">Echtes dsh · Server &amp; Plugins</h3>
+      <div class="hint">Das Original-**dsh** läuft per Web-Oberfläche – auf dem Tablet selbst (Termux) oder auf einem PC im selben WLAN.
+        Die Adresse mit `?token=…` aus dem Terminal hier eintragen:</div>
+      <label for="serverUrl">dsh-Web-Adresse</label>
+      <input id="serverUrl" type="url" inputmode="url" placeholder="http://192.168.1.25:3080/?token=…">
+      <div class="row"><button id="openServer" class="btn small" type="button">dsh Web UI öffnen</button></div>
+      <div class="warn">Nur im eigenen WLAN / per Tailscale. Die Token-Adresse ist wie ein Passwort!</div>
+
+      <h3 id="filesSection">Dateien auf dem Tablet</h3>
+      <div id="fileList"><div class="hint">Noch keine Dateien. Code aus Antworten mit „💾 Speichern“ hierher übernehmen.</div></div>
+      <label for="newFileName">Neue Datei (Name)</label>
+      <input id="newFileName" type="text" placeholder="z. B. meine-app.py">
+      <label for="newFileContent">Inhalt</label>
+      <textarea id="newFileContent" placeholder="Code oder Text hier einfügen …"></textarea>
+      <div class="row"><button id="addFile" class="btn small" type="button">+ Datei hinzufügen</button></div>
     </div>
-    <div class="warn">⚠️ Der Key wird <b>nur auf diesem Tablet</b> im Browser gespeichert (localStorage)
-      und nur an <code>api.deepseek.com</code> gesendet. Niemals weitergeben oder posten!
-      Die App selbst ist kostenlos/Open Source – die DeepSeek-<b>API</b> wird pro Nutzung abgerechnet
-      (kleines Guthaben genügt zum Ausprobieren). Der kostenlose Chat auf chat.deepseek.com ist etwas anderes.</div>
-
-    <h2>2 · Modell &amp; Modus</h2>
-    <label for="model">Modell</label>
-    <select id="model">
-      <option value="deepseek-flash" selected>deepseek-flash (schnell &amp; günstig)</option>
-      <option value="deepseek-v4-pro">deepseek-v4-pro (stärker, teurer)</option>
-    </select>
-    <label for="mode">Assistent</label>
-    <select id="mode">
-      <option value="coding" selected>💻 Programmieren (Code erstellen &amp; Dateien)</option>
-      <option value="general">📝 Allgemein / Alltag / Lernen</option>
-    </select>
-    <label for="thinking">Nachdenken (Thinking)</label>
-    <select id="thinking">
-      <option value="enabled" selected>An (bessere Antworten, langsamer)</option>
-      <option value="disabled">Aus (schneller)</option>
-    </select>
-
-    <h2>3 · Echtes DeepSeek Harness (dsh)</h2>
-    <div class="hint">Das Original-<b>dsh</b> läuft auch per Web-Oberfläche. Entweder:
-      <br>• auf dem <b>Tablet selbst</b> mit Termux starten (siehe README, Schritt „Termux“), oder
-      <br>• auf einem PC/Server im selben WLAN.</div>
-    <label for="serverUrl">dsh-Web-Adresse (mit ?token=… aus dem Terminal)</label>
-    <input id="serverUrl" type="url" inputmode="url" placeholder="http://192.168.1.25:3080/?token=…">
-    <div class="row"><button id="openServer" class="small green" type="button">dsh Web UI öffnen</button></div>
-    <div class="warn">Nur im eigenen WLAN / per Tailscale nutzen. Die Token-Adresse ist wie ein Passwort –
-      dsh kann Dateien lesen/schreiben und Befehle ausführen!</div>
-
-    <h2>4 · Dateien auf dem Tablet</h2>
-    <div id="fileList"><div class="hint">Noch keine Dateien. Code-Blöcke aus Antworten kannst du mit „💾 Speichern“ hierher übernehmen.</div></div>
-    <label for="newFileName">Neue Datei (Name)</label>
-    <input id="newFileName" placeholder="z. B. meine-app.py">
-    <label for="newFileContent">Inhalt</label>
-    <textarea id="newFileContent" placeholder="Code oder Text hier einfügen …"></textarea>
-    <div class="row"><button id="addFile" class="small primary" type="button">+ Datei hinzufügen</button></div>
+    <div class="accountRow">
+      <span class="avatar"><svg class="icon" viewBox="0 0 24 24" style="width:16px;height:16px"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c1.2-3.2 3.9-4.8 7-4.8s5.8 1.6 7 4.8"/></svg></span>
+      <span><span class="name">DeepSeek</span><br><span class="sub">Tablet-Version · inoffiziell</span></span>
+    </div>
   </aside>
 
   <main>
-    <div id="chat">
-      <div class="msg assistant"><div class="role">DeepSeek Harness Tablet</div>
-Hallo! Ich helfe dir beim <b>Programmieren</b> und bei alltäglichen Aufgaben – direkt auf deinem Android-Tablet, ohne PC.
+    <div id="chat"><div class="chatInner" id="chatInner">
+      <div class="intro" id="welcomeMsg">
+        <h1>Meet DeepSeek Harness</h1>
+        <p class="lead">Ich bin DeepSeek Harness – ein Open-Source-Agent für Alltag, Programmieren und Recherche.
+        Diese Tablet-Version läuft direkt auf deinem Android-Gerät, ganz ohne PC.</p>
+        <p style="color:#c9cfda;margin:0 0 6px">Ich kann dir helfen bei:</p>
+        <ol>
+          <li><b>Alltag</b> — Dateien organisieren, Daten analysieren, Dokumente und Präsentationen erstellen.</li>
+          <li><b>Programmieren</b> — Code schreiben, Fehler finden und beheben, Features bauen, Tests laufen lassen.</li>
+          <li><b>Recherche</b> — Informationen finden, Fakten prüfen und Quellen nennen.</li>
+          <li><b>Hintergrund-Aufgaben</b> — Skripte ausführen, Dateien stapelweise verarbeiten, Fortschritt verfolgen.</li>
+          <li><b>Plugins</b> — Fähigkeiten mit Plugins erweitern oder eigene bauen.</li>
+        </ol>
+        <p class="more">Und vieles mehr …</p>
+        <div class="setupHint"><b>Zum Start:</b> links im Menü den API-Key eintragen und speichern.
+        Dann unten einfach beschreiben, was gebaut werden soll. Antworten mit Code kannst du mit
+        <b>„Datei speichern“</b> direkt auf das Tablet herunterladen.</div>
+      </div>
+    </div></div>
 
-<b>So startest du:</b>
-1. Links (☰) den <b>API-Key</b> eintragen und speichern.
-2. Unten eine Aufgabe schreiben, z. B. „Baue ein Koch-Rezept-Tagebuch als Webseite“.
-3. Antwort-Code mit <b>💾 Speichern</b> sichern und auf das Tablet herunterladen.
-
-Ohne API-Key kannst du trotzdem das echte <b>dsh</b> über die Web-Oberfläche nutzen (siehe links unter „Echtes DeepSeek Harness“).</div>
-    </div>
-    <div class="chips" id="chips"></div>
-    <form id="composer">
-      <textarea id="input" rows="1" placeholder="Beschreibe, was gebaut werden soll …" aria-label="Nachricht"></textarea>
-      <button id="sendBtn" class="primary" type="submit">➤ Senden</button>
-      <button id="stopBtn" type="button" hidden>■ Stopp</button>
-    </form>
+    <div class="composerWrap"><div class="composerInner">
+      <div class="chips" id="chips"></div>
+      <form id="composer">
+        <textarea id="input" rows="1" placeholder="Describe what you want to build, / commands, @ files or sessions" aria-label="Nachricht"></textarea>
+        <div class="composerBar">
+          <button class="roundBtn" id="plusBtn" type="button" aria-label="Datei hinzufügen">
+            <svg class="icon" viewBox="0 0 24 24" style="width:17px;height:17px"><path d="M12 5v14M5 12h14"/></svg>
+          </button>
+          <span class="modePill" title="Modus">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"/><path d="M9 12l2 2 4-4.5"/></svg>
+            <select id="mode" aria-label="Assistent">
+              <option value="coding" selected>Workspace Write</option>
+              <option value="general">Workspace Read · Chat</option>
+            </select>
+          </span>
+          <span class="spacer"></span>
+          <select id="model" aria-label="Modell">
+            <option value="deepseek-flash" selected>DeepSeek-V4-Flash</option>
+            <option value="deepseek-v4-pro">DeepSeek-V4-Pro</option>
+          </select>
+          <select id="thinking" aria-label="Nachdenken">
+            <option value="enabled" selected>High</option>
+            <option value="disabled">Off</option>
+          </select>
+          <button id="sendBtn" type="submit" aria-label="Senden">
+            <svg viewBox="0 0 24 24"><path d="M12 19V5M5.5 11.5L12 5l6.5 6.5"/></svg>
+          </button>
+          <button id="stopBtn" type="button" hidden>Stopp</button>
+        </div>
+      </form>
+      <div class="footNote">DeepSeek Harness (Tablet) · inoffizielle Version · Antworten können Fehler enthalten</div>
+    </div></div>
   </main>
 </div>
 
@@ -176,12 +318,31 @@ $("serverUrl").value = localStorage.getItem(LS.server) || "http://127.0.0.1:3080
   localStorage.setItem(LS[id], e.target.value)));
 $("serverUrl").addEventListener("change", e => localStorage.setItem(LS.server, e.target.value.trim()));
 
-$("menuBtn").onclick = () => $("sidebar").classList.toggle("open");
-$("filesBtn").onclick = () => { $("sidebar").classList.add("open"); $("sidebar").scrollTop = 0; };
+// ---------- Seitenleiste / Navigation ----------
+function openSidebar(scrollToId){
+  $("sidebar").classList.add("open");
+  $("scrim").classList.add("show");
+  if (scrollToId) {
+    const el = document.getElementById(scrollToId);
+    if (el) setTimeout(() => el.scrollIntoView({behavior:"smooth", block:"start"}), 60);
+  }
+}
+function closeSidebar(){ $("sidebar").classList.remove("open"); $("scrim").classList.remove("show"); }
+$("menuBtn").onclick = () => { $("sidebar").classList.contains("open") ? closeSidebar() : openSidebar(); };
+$("scrim").onclick = closeSidebar;
+$("navPlugins").onclick = () => openSidebar("serverSection");
+$("navAuto").onclick = () => openSidebar("apiSection");
+$("navWorkspace").onclick = () => openSidebar("filesSection");
+$("plusBtn").onclick = () => openSidebar("filesSection");
+$("newSessionBtn").onclick = () => {
+  if (messages.length && !confirm("Neue Session starten? Der aktuelle Chat wird gelöscht.")) return;
+  localStorage.removeItem(LS.history);
+  location.reload();
+};
 $("showKey").onclick = () => { const f = $("apiKey"); f.type = f.type === "password" ? "text" : "password"; };
 $("saveKey").onclick = () => {
   localStorage.setItem(LS.key, $("apiKey").value.trim());
-  alert($("apiKey").value.trim() ? "API-Key auf diesem Tablet gespeichert. ✅" : "Kein Key eingegeben.");
+  alert($("apiKey").value.trim() ? "API-Key auf diesem Tablet gespeichert." : "Kein Key eingegeben.");
 };
 $("openServer").onclick = () => {
   const u = $("serverUrl").value.trim();
@@ -192,14 +353,14 @@ $("openServer").onclick = () => {
 
 // ---------- Schnell-Aufgaben ----------
 const CHIPS = [
-  "Baue eine einfache Webseite: Koch-Rezept-Tagebuch mit Liste und Suche",
+  "Baue eine Webseite: Koch-Rezept-Tagebuch mit Liste und Suche",
   "Schreibe ein Python-Programm: Taschenrechner mit Menü",
   "Erkläre Programmieren wie ein Lehrer, Schritt für Schritt auf Deutsch",
   "Mache einen Lernplan für Englisch in 14 Tagen",
   "Schreibe eine HTML-Seite mit einem Spiel (Rate die Zahl)"
 ];
 CHIPS.forEach(t => {
-  const b = document.createElement("button"); b.type = "button"; b.textContent = "✨ " + t;
+  const b = document.createElement("button"); b.type = "button"; b.textContent = t;
   b.onclick = () => { $("input").value = t; $("input").focus(); };
   $("chips").appendChild(b);
 });
@@ -221,8 +382,8 @@ function renderMD(text){
     .replace(/\0(c\d+)\0/g, (m, id) => {
       const b = blocks[id];
       return '<pre data-lang="' + esc(b.lang) + '"><code>' + esc(b.code) + "</code></pre>" +
-        '<button type="button" class="small green" data-save="1">💾 Datei speichern</button> ' +
-        '<button type="button" class="small" data-copy="1">📋 Code kopieren</button>';
+        '<button type="button" class="btn small" data-save="1">Datei speichern</button>' +
+        '<button type="button" class="btn small" data-copy="1">Code kopieren</button>';
     });
   // Zeilenumbrüche nur außerhalb von <pre> in <br> verwandeln
   return html.split(/(<pre[\s\S]*?<\/pre>)/g)
@@ -230,14 +391,14 @@ function renderMD(text){
 }
 
 // ---------- Chat-Anzeige ----------
-const chat = $("chat");
+const chat = $("chat"), chatInner = $("chatInner");
 function scrollDown(){ chat.scrollTop = chat.scrollHeight; }
 function addMsg(role, text){
   const d = document.createElement("div");
   d.className = "msg " + role;
   d.innerHTML = '<div class="role">' + (role === "user" ? "Du" : "DeepSeek") + "</div>" +
     (role === "user" ? esc(text).replace(/\n/g,"<br>") : renderMD(text));
-  chat.appendChild(d); scrollDown(); return d;
+  chatInner.appendChild(d); scrollDown(); return d;
 }
 function saveHistory(){
   const h = messages.slice(-30).map(m => ({role:m.role, content:m.content}));
@@ -258,7 +419,7 @@ function handleCodeAction(btn){
   if (!codeEl) return;
   const code = codeEl.textContent;
   if (btn.hasAttribute("data-copy")) {
-    navigator.clipboard.writeText(code).then(() => alert("Code kopiert! 📋"))
+    navigator.clipboard.writeText(code).then(() => alert("Code kopiert!"))
       .catch(() => alert("Kopieren nicht möglich – Code lang drücken und kopieren."));
     return;
   }
@@ -272,7 +433,7 @@ function handleCodeAction(btn){
   if (!name) return;
   files[name] = code; persistFiles(); renderFiles();
   download(name, code);
-  if (window.innerWidth < 900) $("sidebar").classList.add("open");
+  if (window.innerWidth < 900) openSidebar("filesSection");
 }
 function download(name, content){
   // In der Android-App (WebView) Blob-Downloads per Brücke in Download/DSH-Tablet speichern
@@ -296,7 +457,7 @@ function renderFiles(){
   $("fileCount").textContent = names.length;
   const box = $("fileList");
   if (!names.length) {
-    box.innerHTML = '<div class="hint">Noch keine Dateien. Code-Blöcke aus Antworten kannst du mit „💾 Speichern“ hierher übernehmen.</div>';
+    box.innerHTML = '<div class="hint">Noch keine Dateien. Code aus Antworten mit „Datei speichern“ hierher übernehmen.</div>';
     return;
   }
   box.innerHTML = "";
@@ -306,9 +467,9 @@ function renderFiles(){
     const meta = document.createElement("div"); meta.className = "hint";
     meta.textContent = files[n].length + " Zeichen";
     const row = document.createElement("div"); row.className = "row";
-    const dl = document.createElement("button"); dl.className = "small green"; dl.textContent = "⬇ Herunterladen";
+    const dl = document.createElement("button"); dl.className = "btn small"; dl.textContent = "Herunterladen";
     dl.onclick = () => download(n, files[n]);
-    const del = document.createElement("button"); del.className = "small"; del.textContent = "🗑 Löschen";
+    const del = document.createElement("button"); del.className = "btn small"; del.textContent = "Löschen";
     del.onclick = () => { if (confirm("Datei „" + n + "“ löschen?")) { delete files[n]; persistFiles(); renderFiles(); } };
     row.append(dl, del); d.append(title, meta, row); box.appendChild(d);
   });
@@ -336,17 +497,17 @@ $("composer").addEventListener("submit", async e => {
   if (!text || controller) return;
   const key = $("apiKey").value.trim();
   if (!key) {
-    showError("Bitte zuerst links (☰) deinen DeepSeek-API-Key eintragen und speichern. " +
-      "Key kostenlos erstellen: platform.deepseek.com → API Keys. Ohne Key kannst du oben das echte dsh per Web-Oberfläche öffnen.");
-    $("sidebar").classList.add("open"); return;
+    showError("Bitte zuerst links im Menü (☰) deinen DeepSeek-API-Key eintragen und speichern. " +
+      "Key erstellen: platform.deepseek.com → API Keys. Ohne Key kannst du \"Echtes dsh\" per Web-Oberfläche öffnen (Menü → Server & Plugins).");
+    openSidebar("apiSection"); return;
   }
   $("input").value = "";
+  $("input").style.height = "auto";
   messages.push({role:"user", content:text});
   addMsg("user", text); saveHistory();
 
-  const bubble = addMsg("assistant", "…");
-  const body = bubble.querySelector(".role") ? bubble : bubble;
-  bubble.innerHTML = '<div class="role">DeepSeek</div><div class="think" hidden></div><div class="text">⏳ Denke nach …</div>';
+  const bubble = addMsg("assistant", "");
+  bubble.innerHTML = '<div class="role">DeepSeek</div><div class="think" hidden></div><div class="text">Denke nach …</div>';
   const textEl = bubble.querySelector(".text"), thinkEl = bubble.querySelector(".think");
   setSending(true);
   controller = new AbortController();
@@ -378,7 +539,7 @@ $("composer").addEventListener("submit", async e => {
         const d = j.choices?.[0]?.delta || {};
         if (d.reasoning_content) {
           reasoning += d.reasoning_content;
-          thinkEl.hidden = false; thinkEl.textContent = "💭 " + reasoning;
+          thinkEl.hidden = false; thinkEl.textContent = reasoning;
         }
         if (d.content) { answer += d.content; textEl.innerHTML = renderMD(answer); scrollDown(); }
       }
@@ -405,14 +566,14 @@ function setSending(on){
 }
 $("stopBtn").onclick = () => controller && controller.abort();
 function showError(t){
-  const d = document.createElement("div"); d.className = "err"; d.style.whiteSpace = "pre-wrap";
-  d.textContent = "⚠️ " + t; chat.appendChild(d); scrollDown();
+  const d = document.createElement("div"); d.className = "err";
+  d.textContent = t; chatInner.appendChild(d); scrollDown();
 }
 // Eingabe-Enter sendet, Shift+Enter = neue Zeile
 $("input").addEventListener("keydown", e => {
   if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("composer").requestSubmit(); }
 });
-$("input").addEventListener("input", e => { e.target.style.height = "auto"; e.target.style.height = Math.min(140, e.target.scrollHeight) + "px"; });
+$("input").addEventListener("input", e => { e.target.style.height = "auto"; e.target.style.height = Math.min(150, e.target.scrollHeight) + "px"; });
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(()=>{}));
