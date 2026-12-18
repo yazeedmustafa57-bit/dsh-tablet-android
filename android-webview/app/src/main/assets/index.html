@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>DeepSeek Harness – Tablet</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+  :root{
+    --bg:#0b1220; --panel:#121b2e; --panel2:#18233a; --line:#26334f;
+    --text:#e8eefc; --muted:#9fb0cc; --accent:#4d7cfe; --accent2:#22c55e;
+    --danger:#f87171; --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    background:var(--bg);color:var(--text);display:flex;flex-direction:column}
+  header{display:flex;align-items:center;gap:10px;padding:10px 14px;
+    padding-top:max(10px,env(safe-area-inset-top));
+    background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+  header h1{font-size:17px;margin:0;font-weight:700}
+  header .sub{font-size:12px;color:var(--muted)}
+  header .spacer{flex:1}
+  button{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);
+    border-radius:12px;padding:10px 14px;min-height:44px;cursor:pointer}
+  button:active{transform:scale(.98)}
+  button.primary{background:var(--accent);border-color:var(--accent);font-weight:700}
+  button.green{background:var(--accent2);border-color:var(--accent2);color:#06130a;font-weight:700}
+  button.small{padding:6px 10px;min-height:36px;font-size:13px;border-radius:10px}
+  button:disabled{opacity:.45}
+  .layout{flex:1;display:flex;min-height:0}
+  aside{width:320px;max-width:85vw;background:var(--panel);border-right:1px solid var(--line);
+    padding:14px;overflow-y:auto;display:none}
+  aside.open{display:block}
+  @media(min-width:900px){ aside{display:block} #menuBtn{display:none} }
+  aside h2{font-size:14px;margin:18px 0 8px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+  aside h2:first-child{margin-top:0}
+  label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+  input,select,textarea{width:100%;background:#0d1526;color:var(--text);border:1px solid var(--line);
+    border-radius:10px;padding:11px;font:inherit;font-size:15px}
+  textarea{min-height:90px;resize:vertical}
+  .row{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
+  .hint{font-size:12.5px;color:var(--muted);line-height:1.45;margin-top:8px}
+  .warn{background:#2a1d12;border:1px solid #6b4a1f;color:#ffd9a0;border-radius:10px;
+    padding:10px;font-size:13px;line-height:1.45;margin-top:10px}
+  .ok{background:#0f2a1a;border:1px solid #1f6b3d;color:#b7f4cd;border-radius:10px;
+    padding:10px;font-size:13px;line-height:1.45;margin-top:10px}
+  main{flex:1;display:flex;flex-direction:column;min-width:0}
+  #chat{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:12px}
+  .msg{max-width:92%;padding:12px 14px;border-radius:var(--radius);line-height:1.55;font-size:15.5px;
+    white-space:pre-wrap;word-break:break-word}
+  .msg.user{align-self:flex-end;background:var(--accent);color:#fff}
+  .msg.assistant{align-self:flex-start;background:var(--panel2);border:1px solid var(--line);width:100%;max-width:100%}
+  .msg .role{font-size:11px;text-transform:uppercase;letter-spacing:.05em;opacity:.75;margin-bottom:6px;font-weight:700}
+  .msg pre{background:#070d18;border:1px solid var(--line);border-radius:10px;padding:10px;
+    overflow-x:auto;white-space:pre;font-size:13.5px;margin:10px 0}
+  .msg code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+  .msg p{margin:6px 0}
+  .think{font-size:13px;color:var(--muted);border-left:3px solid var(--line);padding-left:10px;margin:8px 0;white-space:pre-wrap}
+  .chips{display:flex;gap:8px;overflow-x:auto;padding:8px 12px;border-top:1px solid var(--line)}
+  .chips button{white-space:nowrap;flex:0 0 auto}
+  #composer{display:flex;gap:8px;padding:10px 12px;padding-bottom:max(10px,env(safe-area-inset-bottom));
+    background:var(--panel);border-top:1px solid var(--line)}
+  #input{flex:1;background:#0d1526;border:1px solid var(--line);border-radius:14px;color:var(--text);
+    padding:12px;font:inherit;font-size:16px;min-height:48px;max-height:140px;resize:none}
+  .fileitem{border:1px solid var(--line);background:#0d1526;border-radius:10px;padding:10px;margin-top:8px}
+  .fileitem b{word-break:break-all}
+  .err{background:#2a1215;border:1px solid #7f2b33;color:#ffc4c9;border-radius:10px;padding:12px;font-size:14px;line-height:1.5}
+  a{color:#8ab0ff}
+</style>
+</head>
+<body>
+<header>
+  <button id="menuBtn" class="small" aria-label="Menü öffnen">☰</button>
+  <div>
+    <h1>DeepSeek Harness – Tablet</h1>
+    <div class="sub">Inoffizielle Tablet-Version · kein PC nötig · Deutsch</div>
+  </div>
+  <div class="spacer"></div>
+  <button id="filesBtn" class="small">📁 Dateien (<span id="fileCount">0</span>)</button>
+</header>
+
+<div class="layout">
+  <aside id="sidebar">
+    <h2>1 · DeepSeek API-Key</h2>
+    <label for="apiKey">API-Key von platform.deepseek.com</label>
+    <input id="apiKey" type="password" autocomplete="off" placeholder="sk-…">
+    <div class="row">
+      <button id="showKey" class="small" type="button">Key anzeigen</button>
+      <button id="saveKey" class="small primary" type="button">Speichern</button>
+    </div>
+    <div class="warn">⚠️ Der Key wird <b>nur auf diesem Tablet</b> im Browser gespeichert (localStorage)
+      und nur an <code>api.deepseek.com</code> gesendet. Niemals weitergeben oder posten!
+      Die App selbst ist kostenlos/Open Source – die DeepSeek-<b>API</b> wird pro Nutzung abgerechnet
+      (kleines Guthaben genügt zum Ausprobieren). Der kostenlose Chat auf chat.deepseek.com ist etwas anderes.</div>
+
+    <h2>2 · Modell &amp; Modus</h2>
+    <label for="model">Modell</label>
+    <select id="model">
+      <option value="deepseek-flash" selected>deepseek-flash (schnell &amp; günstig)</option>
+      <option value="deepseek-v4-pro">deepseek-v4-pro (stärker, teurer)</option>
+    </select>
+    <label for="mode">Assistent</label>
+    <select id="mode">
+      <option value="coding" selected>💻 Programmieren (Code erstellen &amp; Dateien)</option>
+      <option value="general">📝 Allgemein / Alltag / Lernen</option>
+    </select>
+    <label for="thinking">Nachdenken (Thinking)</label>
+    <select id="thinking">
+      <option value="enabled" selected>An (bessere Antworten, langsamer)</option>
+      <option value="disabled">Aus (schneller)</option>
+    </select>
+
+    <h2>3 · Echtes DeepSeek Harness (dsh)</h2>
+    <div class="hint">Das Original-<b>dsh</b> läuft auch per Web-Oberfläche. Entweder:
+      <br>• auf dem <b>Tablet selbst</b> mit Termux starten (siehe README, Schritt „Termux“), oder
+      <br>• auf einem PC/Server im selben WLAN.</div>
+    <label for="serverUrl">dsh-Web-Adresse (mit ?token=… aus dem Terminal)</label>
+    <input id="serverUrl" type="url" inputmode="url" placeholder="http://192.168.1.25:3080/?token=…">
+    <div class="row"><button id="openServer" class="small green" type="button">dsh Web UI öffnen</button></div>
+    <div class="warn">Nur im eigenen WLAN / per Tailscale nutzen. Die Token-Adresse ist wie ein Passwort –
+      dsh kann Dateien lesen/schreiben und Befehle ausführen!</div>
+
+    <h2>4 · Dateien auf dem Tablet</h2>
+    <div id="fileList"><div class="hint">Noch keine Dateien. Code-Blöcke aus Antworten kannst du mit „💾 Speichern“ hierher übernehmen.</div></div>
+    <label for="newFileName">Neue Datei (Name)</label>
+    <input id="newFileName" placeholder="z. B. meine-app.py">
+    <label for="newFileContent">Inhalt</label>
+    <textarea id="newFileContent" placeholder="Code oder Text hier einfügen …"></textarea>
+    <div class="row"><button id="addFile" class="small primary" type="button">+ Datei hinzufügen</button></div>
+  </aside>
+
+  <main>
+    <div id="chat">
+      <div class="msg assistant"><div class="role">DeepSeek Harness Tablet</div>
+Hallo! Ich helfe dir beim <b>Programmieren</b> und bei alltäglichen Aufgaben – direkt auf deinem Android-Tablet, ohne PC.
+
+<b>So startest du:</b>
+1. Links (☰) den <b>API-Key</b> eintragen und speichern.
+2. Unten eine Aufgabe schreiben, z. B. „Baue ein Koch-Rezept-Tagebuch als Webseite“.
+3. Antwort-Code mit <b>💾 Speichern</b> sichern und auf das Tablet herunterladen.
+
+Ohne API-Key kannst du trotzdem das echte <b>dsh</b> über die Web-Oberfläche nutzen (siehe links unter „Echtes DeepSeek Harness“).</div>
+    </div>
+    <div class="chips" id="chips"></div>
+    <form id="composer">
+      <textarea id="input" rows="1" placeholder="Beschreibe, was gebaut werden soll …" aria-label="Nachricht"></textarea>
+      <button id="sendBtn" class="primary" type="submit">➤ Senden</button>
+      <button id="stopBtn" type="button" hidden>■ Stopp</button>
+    </form>
+  </main>
+</div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const LS = { key:"dshTablet.apiKey", model:"dshTablet.model", mode:"dshTablet.mode",
+             thinking:"dshTablet.thinking", server:"dshTablet.server", files:"dshTablet.files",
+             history:"dshTablet.history" };
+let messages = JSON.parse(localStorage.getItem(LS.history) || "[]");
+let files = JSON.parse(localStorage.getItem(LS.files) || "{}");
+let controller = null;
+
+// ---------- Einstellungen laden ----------
+$("apiKey").value = localStorage.getItem(LS.key) || "";
+$("model").value = localStorage.getItem(LS.model) || "deepseek-flash";
+$("mode").value = localStorage.getItem(LS.mode) || "coding";
+$("thinking").value = localStorage.getItem(LS.thinking) || "enabled";
+$("serverUrl").value = localStorage.getItem(LS.server) || "http://127.0.0.1:3080/";
+["model","mode","thinking"].forEach(id => $(id).addEventListener("change", e =>
+  localStorage.setItem(LS[id], e.target.value)));
+$("serverUrl").addEventListener("change", e => localStorage.setItem(LS.server, e.target.value.trim()));
+
+$("menuBtn").onclick = () => $("sidebar").classList.toggle("open");
+$("filesBtn").onclick = () => { $("sidebar").classList.add("open"); $("sidebar").scrollTop = 0; };
+$("showKey").onclick = () => { const f = $("apiKey"); f.type = f.type === "password" ? "text" : "password"; };
+$("saveKey").onclick = () => {
+  localStorage.setItem(LS.key, $("apiKey").value.trim());
+  alert($("apiKey").value.trim() ? "API-Key auf diesem Tablet gespeichert. ✅" : "Kein Key eingegeben.");
+};
+$("openServer").onclick = () => {
+  const u = $("serverUrl").value.trim();
+  if (!u) { alert("Bitte zuerst die dsh-Adresse eintragen (mit ?token=… aus dem Terminal)."); return; }
+  localStorage.setItem(LS.server, u);
+  window.open(u, "_blank");
+};
+
+// ---------- Schnell-Aufgaben ----------
+const CHIPS = [
+  "Baue eine einfache Webseite: Koch-Rezept-Tagebuch mit Liste und Suche",
+  "Schreibe ein Python-Programm: Taschenrechner mit Menü",
+  "Erkläre Programmieren wie ein Lehrer, Schritt für Schritt auf Deutsch",
+  "Mache einen Lernplan für Englisch in 14 Tagen",
+  "Schreibe eine HTML-Seite mit einem Spiel (Rate die Zahl)"
+];
+CHIPS.forEach(t => {
+  const b = document.createElement("button"); b.type = "button"; b.textContent = "✨ " + t;
+  b.onclick = () => { $("input").value = t; $("input").focus(); };
+  $("chips").appendChild(b);
+});
+
+// ---------- Markdown-light (sicher: erst escapen) ----------
+function esc(s){ return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+function renderMD(text){
+  // Code-Blöcke zuerst aus dem ROHEN Text lösen, danach alles einmal escapen.
+  // (Doppelt escapen würde < > im Code kaputt machen – z. B. bei HTML-Dateien!)
+  const blocks = {}; let n = 0;
+  const raw = text.replace(/```(\w*)\n?([\s\S]*?)(?:```|$)/g, (m, lang, code) => {
+    const id = "c" + (n++);
+    blocks[id] = { lang: (lang || "txt").toLowerCase(), code: code.replace(/\n$/, "") };
+    return "\0" + id + "\0";
+  });
+  let html = esc(raw)
+    .replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>")
+    .replace(/`([^`\n]+)`/g, "<code>$1</code>")
+    .replace(/\0(c\d+)\0/g, (m, id) => {
+      const b = blocks[id];
+      return '<pre data-lang="' + esc(b.lang) + '"><code>' + esc(b.code) + "</code></pre>" +
+        '<button type="button" class="small green" data-save="1">💾 Datei speichern</button> ' +
+        '<button type="button" class="small" data-copy="1">📋 Code kopieren</button>';
+    });
+  // Zeilenumbrüche nur außerhalb von <pre> in <br> verwandeln
+  return html.split(/(<pre[\s\S]*?<\/pre>)/g)
+    .map(seg => seg.startsWith("<pre") ? seg : seg.replace(/\n/g, "<br>")).join("");
+}
+
+// ---------- Chat-Anzeige ----------
+const chat = $("chat");
+function scrollDown(){ chat.scrollTop = chat.scrollHeight; }
+function addMsg(role, text){
+  const d = document.createElement("div");
+  d.className = "msg " + role;
+  d.innerHTML = '<div class="role">' + (role === "user" ? "Du" : "DeepSeek") + "</div>" +
+    (role === "user" ? esc(text).replace(/\n/g,"<br>") : renderMD(text));
+  chat.appendChild(d); scrollDown(); return d;
+}
+function saveHistory(){
+  const h = messages.slice(-30).map(m => ({role:m.role, content:m.content}));
+  localStorage.setItem(LS.history, JSON.stringify(h));
+}
+// Verlauf (ohne System-Prompt) wiederherstellen
+messages.forEach(m => addMsg(m.role, m.content));
+
+chat.addEventListener("click", e => {
+  const btn = e.target.closest("[data-save],[data-copy]");
+  if (btn) handleCodeAction(btn);
+});
+function handleCodeAction(btn){
+  // Zugehörigen <pre>-Block finden (der direkt vor den Buttons steht)
+  let preEl = btn.previousElementSibling;
+  while (preEl && preEl.tagName !== "PRE") preEl = preEl.previousElementSibling;
+  const codeEl = preEl && preEl.querySelector("code");
+  if (!codeEl) return;
+  const code = codeEl.textContent;
+  if (btn.hasAttribute("data-copy")) {
+    navigator.clipboard.writeText(code).then(() => alert("Code kopiert! 📋"))
+      .catch(() => alert("Kopieren nicht möglich – Code lang drücken und kopieren."));
+    return;
+  }
+  const langGuess = (code.match(/^\s*(?:#|\/\/)\s*datei:\s*(\S+)/) || [])[1];
+  const defaults = { py:"programm.py", python:"programm.py", js:"programm.js", javascript:"programm.js",
+                     ts:"programm.ts", typescript:"programm.ts", html:"webseite.html", css:"style.css",
+                     java:"Main.java", kt:"Main.kt", kotlin:"Main.kt", json:"daten.json",
+                     bash:"skript.sh", sh:"skript.sh", txt:"notiz.txt" };
+  const lang = (preEl.dataset.lang || "").toLowerCase();
+  const name = prompt("Dateiname:", langGuess || defaults[lang] || "code.txt");
+  if (!name) return;
+  files[name] = code; persistFiles(); renderFiles();
+  download(name, code);
+  if (window.innerWidth < 900) $("sidebar").classList.add("open");
+}
+function download(name, content){
+  // In der Android-App (WebView) Blob-Downloads per Brücke in Download/DSH-Tablet speichern
+  if (window.AndroidBridge && window.AndroidBridge.saveFile) {
+    const bytes = new TextEncoder().encode(content);
+    let bin = ""; const CH = 0x8000;
+    for (let i = 0; i < bytes.length; i += CH) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + CH));
+    window.AndroidBridge.saveFile(name, btoa(bin));
+    return;
+  }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([content], {type:"text/plain;charset=utf-8"}));
+  a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+// ---------- Dateien-Verwaltung ----------
+function persistFiles(){ localStorage.setItem(LS.files, JSON.stringify(files)); }
+function renderFiles(){
+  const names = Object.keys(files);
+  $("fileCount").textContent = names.length;
+  const box = $("fileList");
+  if (!names.length) {
+    box.innerHTML = '<div class="hint">Noch keine Dateien. Code-Blöcke aus Antworten kannst du mit „💾 Speichern“ hierher übernehmen.</div>';
+    return;
+  }
+  box.innerHTML = "";
+  names.forEach(n => {
+    const d = document.createElement("div"); d.className = "fileitem";
+    const title = document.createElement("b"); title.textContent = n;
+    const meta = document.createElement("div"); meta.className = "hint";
+    meta.textContent = files[n].length + " Zeichen";
+    const row = document.createElement("div"); row.className = "row";
+    const dl = document.createElement("button"); dl.className = "small green"; dl.textContent = "⬇ Herunterladen";
+    dl.onclick = () => download(n, files[n]);
+    const del = document.createElement("button"); del.className = "small"; del.textContent = "🗑 Löschen";
+    del.onclick = () => { if (confirm("Datei „" + n + "“ löschen?")) { delete files[n]; persistFiles(); renderFiles(); } };
+    row.append(dl, del); d.append(title, meta, row); box.appendChild(d);
+  });
+}
+$("addFile").onclick = () => {
+  const n = $("newFileName").value.trim(), c = $("newFileContent").value;
+  if (!n) { alert("Bitte einen Dateinamen geben, z. B. meine-app.py"); return; }
+  files[n] = c; persistFiles(); renderFiles();
+  $("newFileName").value = ""; $("newFileContent").value = "";
+};
+renderFiles();
+
+// ---------- Senden / Streaming ----------
+const SYSTEM = {
+  coding: "Du bist DeepSeek Harness auf einem Android-Tablet. Antworte immer auf Deutsch, freundlich und einfach erklärt. " +
+    "Wenn der Nutzer ein Programm/eine Datei will: gib den VOLLSTÄNDIGEN, sofort lauffähigen Code in einem ```block. " +
+    "Erste Zeile im Code als Kommentar mit Dateiname, z. B. // datei: webseite.html oder # datei: programm.py. " +
+    "Danach kurz erklären: was die Datei macht und wie man sie auf dem Tablet öffnet/ausführt. Keine Platzhalter wie „...restlicher Code“.",
+  general: "Du bist ein hilfreicher Assistent auf einem Android-Tablet. Antworte immer auf Deutsch, klar und strukturiert. " +
+    "Wenn Code nötig ist, gib ihn vollständig in einem ```block mit Dateiname als erste Kommentarzeile."
+};
+$("composer").addEventListener("submit", async e => {
+  e.preventDefault();
+  const text = $("input").value.trim();
+  if (!text || controller) return;
+  const key = $("apiKey").value.trim();
+  if (!key) {
+    showError("Bitte zuerst links (☰) deinen DeepSeek-API-Key eintragen und speichern. " +
+      "Key kostenlos erstellen: platform.deepseek.com → API Keys. Ohne Key kannst du oben das echte dsh per Web-Oberfläche öffnen.");
+    $("sidebar").classList.add("open"); return;
+  }
+  $("input").value = "";
+  messages.push({role:"user", content:text});
+  addMsg("user", text); saveHistory();
+
+  const bubble = addMsg("assistant", "…");
+  const body = bubble.querySelector(".role") ? bubble : bubble;
+  bubble.innerHTML = '<div class="role">DeepSeek</div><div class="think" hidden></div><div class="text">⏳ Denke nach …</div>';
+  const textEl = bubble.querySelector(".text"), thinkEl = bubble.querySelector(".think");
+  setSending(true);
+  controller = new AbortController();
+  let answer = "", reasoning = "";
+  try {
+    const res = await fetch("https://api.deepseek.com/chat/completions", {
+      method:"POST", signal: controller.signal,
+      headers:{ "Content-Type":"application/json", "Authorization":"Bearer " + key },
+      body: JSON.stringify({
+        model: $("model").value, stream: true,
+        thinking: { type: $("thinking").value },
+        messages: [{role:"system", content: SYSTEM[$("mode").value]}, ...messages]
+      })
+    });
+    if (!res.ok) throw new Error("HTTP " + res.status + ": " + (await res.text()).slice(0, 400));
+    const reader = res.body.getReader(); const dec = new TextDecoder();
+    let buf = "";
+    while (true) {
+      const {done, value} = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, {stream:true});
+      const lines = buf.split("\n"); buf = lines.pop();
+      for (const line of lines) {
+        const s = line.trim();
+        if (!s.startsWith("data:")) continue;
+        const data = s.slice(5).trim();
+        if (data === "[DONE]") continue;
+        let j; try { j = JSON.parse(data); } catch { continue; }
+        const d = j.choices?.[0]?.delta || {};
+        if (d.reasoning_content) {
+          reasoning += d.reasoning_content;
+          thinkEl.hidden = false; thinkEl.textContent = "💭 " + reasoning;
+        }
+        if (d.content) { answer += d.content; textEl.innerHTML = renderMD(answer); scrollDown(); }
+      }
+    }
+    if (!answer) answer = "(Keine Antwort erhalten – erneut senden oder „Nachdenken“ ausschalten.)";
+    textEl.innerHTML = renderMD(answer);
+    messages.push({role:"assistant", content:answer}); saveHistory();
+  } catch (err) {
+    if (err.name === "AbortError") {
+      textEl.innerHTML = renderMD(answer || "(Abgebrochen.)");
+    } else {
+      console.error(err);
+      showError("Verbindung zur DeepSeek-API fehlgeschlagen: " + err.message +
+        "\n\nPrüfen: Internet an? API-Key richtig? Guthaben auf platform.deepseek.com vorhanden?" +
+        "\nFalls „Failed to fetch“ kommt: DeepSeek blockt evtl. den direkten Browser-Aufruf (CORS). " +
+        "Dann das echte dsh nutzen: Termux auf dem Tablet (siehe README) – dort läuft alles lokal.");
+    }
+  } finally {
+    controller = null; setSending(false); scrollDown();
+  }
+});
+function setSending(on){
+  $("sendBtn").hidden = on; $("stopBtn").hidden = !on; $("sendBtn").disabled = on;
+}
+$("stopBtn").onclick = () => controller && controller.abort();
+function showError(t){
+  const d = document.createElement("div"); d.className = "err"; d.style.whiteSpace = "pre-wrap";
+  d.textContent = "⚠️ " + t; chat.appendChild(d); scrollDown();
+}
+// Eingabe-Enter sendet, Shift+Enter = neue Zeile
+$("input").addEventListener("keydown", e => {
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("composer").requestSubmit(); }
+});
+$("input").addEventListener("input", e => { e.target.style.height = "auto"; e.target.style.height = Math.min(140, e.target.scrollHeight) + "px"; });
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(()=>{}));
+}
+</script>
+</body>
+</html>

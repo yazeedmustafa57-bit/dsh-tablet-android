@@ -1,0 +1,185 @@
+package de.dshtablet;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.app.DownloadManager;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.net.Uri;
+import android.os.Bundle;
+import android.os.Environment;
+import android.util.Base64;
+import android.view.Menu;
+import android.view.MenuItem;
+import android.view.View;
+import android.webkit.CookieManager;
+import android.webkit.DownloadListener;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebChromeClient;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.EditText;
+import android.widget.Toast;
+
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+
+/**
+ * DeepSeek Harness – Tablet (inoffiziell).
+ *
+ * Startet standardmaessig die EINGEBAUTE Tablet-App (assets/index.html) – die laeuft
+ * komplett in dieser App, ohne PC und ohne Server. Der DeepSeek-API-Key wird nur
+ * auf dem Geraet gespeichert.
+ *
+ * Optional (Menue): eine eigene dsh-Web-Adresse eintragen, z. B.
+ * http://192.168.1.25:3080/?token=...  (echtes dsh auf PC/Termux im Heim-WLAN).
+ */
+public class MainActivity extends Activity {
+
+    private static final String KEY_URL = "url";
+    private static final String BUILTIN_URL = "file:///android_asset/index.html";
+
+    private WebView webView;
+    private String currentUrl = BUILTIN_URL;
+
+    /** Bruecke fuer Datei-Downloads aus der Web-App (Blob-Downloads kann WebView sonst nicht). */
+    public class AndroidBridge {
+        @JavascriptInterface
+        public void saveFile(String name, String base64Content) {
+            try {
+                byte[] data = Base64.decode(base64Content, Base64.DEFAULT);
+                String safeName = name.replaceAll("[^a-zA-Z0-9._-]", "_");
+                android.content.ContentValues values = new android.content.ContentValues();
+                values.put(android.provider.MediaStore.Downloads.DISPLAY_NAME, safeName);
+                values.put(android.provider.MediaStore.Downloads.MIME_TYPE, "text/plain");
+                values.put(android.provider.MediaStore.Downloads.RELATIVE_PATH,
+                        Environment.DIRECTORY_DOWNLOADS + "/DSH-Tablet");
+                Uri uri = getContentResolver().insert(
+                        android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                if (uri != null) {
+                    try (OutputStream out = getContentResolver().openOutputStream(uri)) {
+                        out.write(data);
+                    }
+                    Toast.makeText(MainActivity.this,
+                            "Gespeichert: Download/DSH-Tablet/" + safeName, Toast.LENGTH_LONG).show();
+                    return;
+                }
+            } catch (Exception e) {
+                Toast.makeText(MainActivity.this,
+                        "Speichern fehlgeschlagen: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            }
+        }
+    }
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+
+        SharedPreferences prefs = getSharedPreferences("dsh", MODE_PRIVATE);
+        currentUrl = prefs.getString(KEY_URL, BUILTIN_URL);
+        if (currentUrl == null || currentUrl.isEmpty()) currentUrl = BUILTIN_URL;
+
+        webView = new WebView(this);
+        webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                // Eingebaute App + eigene dsh-Adressen bleiben in der App,
+                // fremde Links (z. B. platform.deepseek.com) gehen in den Browser.
+                if (url.startsWith("file:///android_asset/")
+                        || url.equals(currentUrl)
+                        || url.startsWith("http://127.0.0.1")
+                        || url.startsWith("http://192.168.")
+                        || url.startsWith("http://10.")) {
+                    return false;
+                }
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+                return true;
+            }
+        });
+        webView.setWebChromeClient(new WebChromeClient());
+        webView.getSettings().setJavaScriptEnabled(true);
+        webView.getSettings().setDomStorageEnabled(true);
+        webView.getSettings().setDatabaseEnabled(true);
+        webView.getSettings().setAllowFileAccess(true);
+        webView.addJavascriptInterface(new AndroidBridge(), "AndroidBridge");
+        webView.setDownloadListener(new DownloadListener() {
+            @Override
+            public void onDownloadStart(String url, String userAgent, String contentDisposition,
+                                        String mimeType, long contentLength) {
+                DownloadManager.Request req =
+                        new DownloadManager.Request(Uri.parse(url));
+                req.setMimeType(mimeType);
+                req.setDestinationInExternalPublicDir(
+                        Environment.DIRECTORY_DOWNLOADS, "DSH-Tablet/download");
+                req.setNotificationVisibility(
+                        DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+                String cookie = CookieManager.getInstance().getCookie(url);
+                if (cookie != null && !cookie.isEmpty()) req.addRequestHeader("Cookie", cookie);
+                ((DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE)).enqueue(req);
+            }
+        });
+        webView.setKeepScreenOn(true); // lange Antworten nicht abdunkeln lassen
+        setContentView(webView);
+        webView.loadUrl(currentUrl);
+    }
+
+    @Override
+    public boolean onCreateOptionsMenu(Menu menu) {
+        menu.add(0, 1, 0, "Adresse aendern (dsh-URL mit ?token=...)");
+        menu.add(0, 2, 0, "Eingebaute Tablet-App oeffnen");
+        menu.add(0, 3, 0, "Neu laden");
+        return true;
+    }
+
+    @Override
+    public boolean onOptionsItemSelected(MenuItem item) {
+        SharedPreferences prefs = getSharedPreferences("dsh", MODE_PRIVATE);
+        switch (item.getItemId()) {
+            case 1: {
+                final EditText input = new EditText(this);
+                input.setText(currentUrl.equals(BUILTIN_URL) ? "" : currentUrl);
+                input.setHint("http://192.168.1.25:3080/?token=...");
+                new AlertDialog.Builder(this)
+                        .setTitle("dsh-Adresse")
+                        .setMessage("Komplette Adresse aus dem dsh-Terminal eintragen (mit ?token=...).\n"
+                                + "Nur eigene Geraete im Heim-WLAN verwenden!")
+                        .setView(input)
+                        .setPositiveButton("Oeffnen", (dialog, which) -> {
+                            String url = input.getText().toString().trim();
+                            if (!url.isEmpty()) {
+                                currentUrl = url;
+                                prefs.edit().putString(KEY_URL, url).apply();
+                                webView.loadUrl(url);
+                            }
+                        })
+                        .setNegativeButton("Abbrechen", null)
+                        .show();
+                return true;
+            }
+            case 2:
+                currentUrl = BUILTIN_URL;
+                prefs.edit().putString(KEY_URL, BUILTIN_URL).apply();
+                webView.loadUrl(BUILTIN_URL);
+                return true;
+            case 3:
+                webView.reload();
+                return true;
+            default:
+                return super.onOptionsItemSelected(item);
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    @Override
+    public void onBackPressed() {
+        if (webView.canGoBack()) webView.goBack();
+        else super.onBackPressed();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (webView != null) webView.destroy();
+        super.onDestroy();
+    }
+}
