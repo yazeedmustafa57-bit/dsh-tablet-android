@@ -26,7 +26,7 @@ sed 's/<manifest/<manifest package="de.dshtablet"/' \
   --manifest "$WORK/AndroidManifest.xml" \
   -A android-webview/app/src/main/assets \
   --auto-add-overlay "$WORK/compiled.zip" \
-  --min-sdk-version 26 --target-sdk-version 35 --version-code 3 --version-name 3.0
+  --min-sdk-version 26 --target-sdk-version 35 --version-code 4 --version-name 4.0
 
 echo "== Java kompilieren + dexen =="
 javac -cp "$AJAR" -d "$WORK/classes" \

@@ -58,12 +58,18 @@ Auf dem Gerät mit Python: `python3 -m http.server 8000` in diesem Ordner, dann 
 `http://<IP-des-Geräts>:8000` im selben WLAN öffnen.
 
 ### In der App
-1. ☰ öffnen → **API-Key** einfügen (von platform.deepseek.com) → Speichern.
-   *(Der Key bleibt nur auf deinem Tablet, wird nie weitergegeben. Niemals posten!)*
-2. Modus „💻 Programmieren“ wählen, unten Aufgabe schreiben und senden.
-3. Antworten mit Code enthalten **„💾 Datei speichern“** – die Datei kommt in deine Dateien-Liste
+1. ☰ öffnen → Key einfügen → Speichern. Zwei Möglichkeiten:
+   - **Komplett kostenlos:** OpenRouter-Key (openrouter.ai/keys, Konto kostenlos, keine Kreditkarte) → unten ein Gratis-Modell wählen, oder
+   - **DeepSeek API** (platform.deepseek.com, Guthaben nötig).
+   *(Keys bleiben nur auf deinem Tablet, überstehen App-Updates und werden nie weitergegeben. Niemals posten!)*
+2. **Sessions:** Jeder Chat wird automatisch gespeichert. „New Session“ öffnet einen neuen Chat –
+   der alte bleibt links in der Liste und kann jederzeit wieder geöffnet werden (× löscht ihn, mit Nachfrage).
+3. **Fotos & Dateien senden:** Über 📎/+ unten (oder Drag & Drop) Bilder und Textdateien anhängen.
+   Bilder gehen mit OpenRouter-Modellen (Modell mit „· Bilder“ wählen), Textdateien wie CSV/JSON/Code gehen immer.
+4. Modus „Workspace Write“ wählen, unten Aufgabe schreiben und senden.
+5. Antworten mit Code enthalten **„Datei speichern“** – die Datei kommt in deine Dateien-Liste
    und wird auf das Tablet heruntergeladen (Ordner Download).
-4. Dateien kannst du auch selbst anlegen (links unter „Dateien auf dem Tablet“).
+6. Dateien kannst du auch selbst anlegen (links unter „Dateien auf dem Tablet“).
 
 Beispiel-Aufgaben stehen als ✨-Buttons über dem Eingabefeld.
 

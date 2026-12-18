@@ -35,8 +35,10 @@
   button:active{transform:scale(.98)}
   svg{display:block;flex:0 0 auto}
   .icon{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  ::-webkit-scrollbar{width:9px;height:9px}
+  ::-webkit-scrollbar-thumb{background:#333842;border-radius:8px}
+  ::-webkit-scrollbar-track{background:transparent}
 
-  /* ---------- Mobile Kopfzeile (nur kleine Bildschirme) ---------- */
   #mobileBar{display:none;align-items:center;gap:10px;padding:10px 14px;
     padding-top:max(10px,env(safe-area-inset-top));
     background:rgba(16,17,20,.92);border-bottom:1px solid #1e2025;position:sticky;top:0;z-index:30}
@@ -45,7 +47,6 @@
 
   .layout{flex:1;display:flex;min-height:0}
 
-  /* ---------- Seitenleiste wie im DeepSeek-Harness-Fenster ---------- */
   aside{width:272px;flex:0 0 auto;display:flex;flex-direction:column;
     background:linear-gradient(180deg,var(--sidebar1),var(--sidebar2));
     border-right:1px solid #14161a;min-height:0}
@@ -73,6 +74,10 @@
   .wsItem .icon{width:17px;height:17px;color:#7d9bdc}
   .wsItem .count{margin-left:auto;font-size:11.5px;color:var(--faint);background:#14161a;
     border:1px solid var(--line);border-radius:20px;padding:1px 8px}
+  .sTitle{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px}
+  .sDel{flex:0 0 auto;color:var(--faint);font-size:17px;line-height:1;padding:2px 4px;border-radius:6px}
+  .sDel:hover{background:#3a2126;color:#ff9aa4}
+  .wsItem .dot{width:6px;height:6px;border-radius:50%;background:#4ade80;flex:0 0 auto;margin:0 3px}
   aside h3{font-size:11.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;
     color:var(--faint);margin:20px 11px 8px}
   aside label{display:block;font-size:12.5px;color:var(--muted);margin:10px 2px 5px}
@@ -85,6 +90,7 @@
     border-radius:10px;padding:8px 13px;min-height:38px;font-size:13.5px;color:#e8ecf3}
   .btn:hover{background:#333947}
   .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  .btn.good{background:#14532d;border-color:#1f7a44;color:#c9f7d9;font-weight:600}
   .btn.small{padding:5px 10px;min-height:32px;font-size:12.5px;border-radius:9px}
   .hint{font-size:12.5px;color:var(--muted);line-height:1.5;margin-top:8px}
   .warn{background:#211a12;border:1px solid #4d3d22;color:#e8cfa0;border-radius:11px;
@@ -106,7 +112,6 @@
   }
   @media(min-width:900px){ #scrim{display:none!important} }
 
-  /* ---------- Hauptbereich / Chat ---------- */
   main{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--bg)}
   #chat{flex:1;overflow-y:auto;padding:26px 18px 14px}
   .chatInner{max-width:788px;margin:0 auto;display:flex;flex-direction:column;gap:22px}
@@ -129,6 +134,9 @@
     overflow-x:auto;white-space:pre;font-size:13.5px;line-height:1.55;margin:12px 0 10px}
   .msg code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
   .msg.assistant button[data-save],.msg.assistant button[data-copy]{margin:0 6px 4px 0}
+  .msg .imgPrev{max-width:220px;max-height:220px;border-radius:12px;border:1px solid var(--line);display:block;margin:8px 0}
+  .attachTag{display:inline-block;background:#1b1e24;border:1px solid var(--line);border-radius:8px;
+    padding:2px 9px;font-size:12.5px;color:#c3cad4;margin-right:6px}
   .think{font-size:13px;color:var(--faint);margin:0 0 8px;white-space:pre-wrap}
   .think::before{content:"› "}
   .err{background:#241114;border:1px solid #5b2630;color:#f3c2c8;border-radius:12px;
@@ -141,11 +149,18 @@
     color:#c6cdd8;border-radius:20px;padding:8px 13px;font-size:13px;min-height:36px}
   .chips button:hover{background:#1d2026;color:#fff}
 
-  /* ---------- Eingabebox wie bei DeepSeek ---------- */
   .composerWrap{padding:6px 16px 4px;background:linear-gradient(180deg,transparent,var(--bg) 30%)}
   .composerInner{max-width:788px;margin:0 auto}
   #composer{background:var(--composer);border:1px solid #2e323b;border-radius:24px;
     padding:14px 16px 10px;box-shadow:0 8px 30px rgba(0,0,0,.35)}
+  #composer.dragOver{border-color:var(--accent)}
+  #attachments{display:flex;gap:7px;flex-wrap:wrap;padding:0 2px 8px}
+  #attachments:empty{display:none}
+  .attChip{display:inline-flex;align-items:center;gap:6px;background:#15171c;border:1px solid var(--line);
+    border-radius:9px;padding:3px 6px 3px 9px;font-size:12.5px;color:#c6cdd8;max-width:100%}
+  .attChip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:180px}
+  .attChip button{color:var(--faint);font-size:15px;line-height:1;padding:2px 4px;border-radius:5px}
+  .attChip button:hover{color:#ff9aa4;background:#3a2126}
   #input{width:100%;background:transparent;border:0;outline:none;resize:none;color:var(--text);
     font:inherit;font-size:16px;line-height:1.5;min-height:26px;max-height:150px;padding:2px 2px 8px}
   #input::placeholder{color:#7c8492}
@@ -161,6 +176,7 @@
   .composerBar select{background:transparent;border:0;color:#c9cfda;font:inherit;font-size:13.5px;
     max-width:38vw;padding:6px 2px;min-height:34px}
   .composerBar select:hover{color:#fff}
+  .composerBar select:disabled{opacity:.4}
   .composerBar .spacer{flex:1}
   .modePill{display:flex;align-items:center;gap:6px;color:#c9cfda;font-size:13.5px}
   .modePill .icon{width:16px;height:16px;color:#9aa3af}
@@ -198,13 +214,19 @@
         Automatisierung
       </button>
 
+      <div class="sideLabel"><span>Sessions</span>
+        <span class="icons">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M21 12a8 8 0 1 1-3.2-6.4"/><path d="M21 4v5h-5"/></svg>
+        </span>
+      </div>
+      <div id="sessionList"></div>
+
       <div class="sideLabel"><span>Workspace</span>
         <span class="icons">
           <svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-3.8-3.8"/></svg>
-          <svg class="icon" viewBox="0 0 24 24"><path d="M4 8h10M18 8h2M4 16h4M12 16h8"/><circle cx="16" cy="8" r="2"/><circle cx="10" cy="16" r="2"/></svg>
         </span>
       </div>
-      <button class="wsItem selected" id="navWorkspace" type="button">
+      <button class="wsItem" id="navWorkspace" type="button">
         <svg class="icon" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
         DSH Tablet
         <span class="count"><span id="fileCount">0</span> Dateien</span>
@@ -231,10 +253,10 @@
         <button id="saveKey" class="btn small primary" type="button">Speichern</button>
       </div>
       <div class="warn">Die offizielle DeepSeek-API ist <b>kostenpflichtig</b> (Guthaben auf platform.deepseek.com). Für komplett kostenlos: oben OpenRouter oder den Free Chat nutzen.
-        Dein Key bleibt <b>nur auf diesem Tablet</b> – niemals weitergeben!</div>
+        Dein Key bleibt <b>nur auf diesem Tablet</b> und übersteht App-Updates – niemals weitergeben!</div>
 
       <h3 id="filesSection">Dateien auf dem Tablet</h3>
-      <div id="fileList"><div class="hint">Noch keine Dateien. Code aus Antworten mit „💾 Speichern“ hierher übernehmen.</div></div>
+      <div id="fileList"><div class="hint">Noch keine Dateien. Code aus Antworten mit „Datei speichern“ hierher übernehmen.</div></div>
       <label for="newFileName">Neue Datei (Name)</label>
       <input id="newFileName" type="text" placeholder="z. B. meine-app.py">
       <label for="newFileContent">Inhalt</label>
@@ -262,19 +284,18 @@
           <li><b>Plugins</b> — Fähigkeiten mit Plugins erweitern oder eigene bauen.</li>
         </ol>
         <p class="more">Und vieles mehr …</p>
-        <div class="setupHint"><b>Zum Start:</b> links im Menü den API-Key eintragen und speichern –
-        für komplett kostenlos einen OpenRouter-Key (Gratis-Modelle) oder direkt den DeepSeek Free Chat öffnen.
-        Dann unten einfach beschreiben, was gebaut werden soll. Antworten mit Code kannst du mit
-        <b>„Datei speichern“</b> direkt auf das Tablet herunterladen.</div>
+        <div class="setupHint"><b>Zum Start:</b> links im Menü einen OpenRouter-Key (Gratis-Modelle) oder DeepSeek-Key eintragen – oder einfach „DeepSeek Free Chat öffnen“ tippen.
+        Du kannst mir auch <b>Fotos und Dateien</b> schicken (📎 / + unten). Deine Chats bleiben als Sessions gespeichert – „New Session“ löscht nichts.</div>
       </div>
     </div></div>
 
     <div class="composerWrap"><div class="composerInner">
       <div class="chips" id="chips"></div>
       <form id="composer">
+        <div id="attachments"></div>
         <textarea id="input" rows="1" placeholder="Describe what you want to build, / commands, @ files or sessions" aria-label="Nachricht"></textarea>
         <div class="composerBar">
-          <button class="roundBtn" id="plusBtn" type="button" aria-label="Datei hinzufügen">
+          <button class="roundBtn" id="plusBtn" type="button" aria-label="Datei oder Foto anhängen" title="Datei oder Foto anhängen">
             <svg class="icon" viewBox="0 0 24 24" style="width:17px;height:17px"><path d="M12 5v14M5 12h14"/></svg>
           </button>
           <span class="modePill" title="Modus">
@@ -309,19 +330,115 @@
   </main>
 </div>
 
+<input type="file" id="fileInput" multiple hidden
+       accept="image/*,.txt,.md,.csv,.json,.py,.js,.ts,.html,.css,.xml,.yaml,.yml,.sh,.java,.kt,.log">
+
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
-const LS = { key:"dshTablet.apiKey", model:"dshTablet.model", mode:"dshTablet.mode",
-             thinking:"dshTablet.thinking", server:"dshTablet.server", files:"dshTablet.files",
-             history:"dshTablet.history" };
-let messages = JSON.parse(localStorage.getItem(LS.history) || "[]");
+const LS = { key:"dshTablet.apiKey", orKey:"dshTablet.orKey", model:"dshTablet.model",
+             mode:"dshTablet.mode", thinking:"dshTablet.thinking", files:"dshTablet.files",
+             sessions:"dshTablet.sessions", current:"dshTablet.current" };
 let files = JSON.parse(localStorage.getItem(LS.files) || "{}");
 let controller = null;
+const pendingFiles = [];   // angehängte Dateien/Bilder vor dem Senden
+let freeModels = [];       // live geladene OpenRouter-Gratis-Modelle
 
-// ---------- Einstellungen laden ----------
+// ================= Sessions (Chats bleiben erhalten!) =================
+function newId(){ return "s" + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function titleFrom(msgs){
+  const first = msgs.find(m => m.role === "user");
+  const t = (first ? (first.display || first.content) : "").replace(/\s+/g, " ").trim();
+  return t ? t.slice(0, 42) : "Neue Session";
+}
+let sessions = [];
+try { sessions = JSON.parse(localStorage.getItem(LS.sessions) || "[]"); } catch { sessions = []; }
+if (!Array.isArray(sessions)) sessions = [];
+// Migration: alter einzelner Verlauf (dshTablet.history) wird zu einer Session
+if (!sessions.length) {
+  try {
+    const old = JSON.parse(localStorage.getItem("dshTablet.history") || "[]");
+    if (Array.isArray(old) && old.length)
+      sessions.push({ id:newId(), title:titleFrom(old), createdAt:Date.now(), updatedAt:Date.now(), messages:old });
+  } catch {}
+}
+if (!sessions.length)
+  sessions.push({ id:newId(), title:"Neue Session", createdAt:Date.now(), updatedAt:Date.now(), messages:[] });
+let currentId = localStorage.getItem(LS.current);
+if (!currentId || !sessions.some(s => s.id === currentId)) currentId = sessions[sessions.length - 1].id;
+let messages = currentSession().messages;
+
+function currentSession(){ return sessions.find(s => s.id === currentId) || sessions[0]; }
+function persistSessions(){
+  localStorage.setItem(LS.sessions, JSON.stringify(sessions));
+  localStorage.setItem(LS.current, currentId);
+}
+function saveCurrentChat(){
+  const s = currentSession();
+  s.messages = messages;
+  s.title = titleFrom(messages);
+  s.updatedAt = Date.now();
+  persistSessions();
+}
+function renderSessions(){
+  const box = $("sessionList");
+  box.innerHTML = "";
+  [...sessions].sort((a,b) => b.updatedAt - a.updatedAt).forEach(s => {
+    const row = document.createElement("button");
+    row.type = "button";
+    row.className = "wsItem" + (s.id === currentId ? " selected" : "");
+    const icon = document.createElementNS("http://www.w3.org/2000/svg","svg");
+    icon.setAttribute("class","icon"); icon.setAttribute("viewBox","0 0 24 24");
+    icon.innerHTML = '<path d="M21 12a8 8 0 0 1-8 8H4l2.2-2.7A8 8 0 1 1 21 12z"/>';
+    const t = document.createElement("span"); t.className = "sTitle"; t.textContent = s.title;
+    const del = document.createElement("span"); del.className = "sDel"; del.textContent = "×";
+    del.title = "Session löschen"; del.setAttribute("role","button");
+    del.onclick = ev => { ev.stopPropagation(); deleteSession(s.id); };
+    row.append(icon, t, del);
+    row.onclick = () => switchSession(s.id);
+    box.appendChild(row);
+  });
+}
+function switchSession(id){
+  if (controller) return;
+  saveCurrentChat();
+  currentId = id;
+  messages = currentSession().messages;  // Nachrichten der geöffneten Session laden
+  persistSessions();
+  renderChat();
+  renderSessions();
+  closeSidebar();
+}
+function deleteSession(id){
+  if (controller) return;
+  const s = sessions.find(x => x.id === id);
+  if (!s || !confirm("Session „" + s.title + "“ wirklich löschen?")) return;
+  sessions = sessions.filter(x => x.id !== id);
+  if (!sessions.length)
+    sessions.push({ id:newId(), title:"Neue Session", createdAt:Date.now(), updatedAt:Date.now(), messages:[] });
+  if (currentId === id) currentId = sessions[sessions.length - 1].id;
+  messages = currentSession().messages;
+  persistSessions();
+  renderChat();
+  renderSessions();
+}
+function startNewSession(){
+  if (controller) return;
+  saveCurrentChat();  // <-- der aktuelle Chat wird GESPEICHERT, nicht gelöscht
+  const s = { id:newId(), title:"Neue Session", createdAt:Date.now(), updatedAt:Date.now(), messages:[] };
+  sessions.push(s);
+  currentId = s.id;
+  messages = s.messages;
+  persistSessions();
+  renderChat();
+  renderSessions();
+  closeSidebar();
+  $("input").focus();
+}
+
+// ================= Einstellungen =================
 $("apiKey").value = localStorage.getItem(LS.key) || "";
-$("orKey").value = localStorage.getItem("dshTablet.orKey") || "";
+$("orKey").value = localStorage.getItem(LS.orKey) || "";
 let savedModel = localStorage.getItem(LS.model) || "openrouter|openrouter/free";
 if (!savedModel.includes("|")) savedModel = "deepseek|" + savedModel; // alte Werte wie "deepseek-flash"
 function applySavedModel(){
@@ -330,35 +447,18 @@ function applySavedModel(){
 applySavedModel();
 $("mode").value = localStorage.getItem(LS.mode) || "coding";
 $("thinking").value = localStorage.getItem(LS.thinking) || "enabled";
-["model","mode","thinking"].forEach(id => $(id).addEventListener("change", e =>
-  localStorage.setItem(LS[id], e.target.value)));
-
-// ---------- Kostenlose OpenRouter-Modelle live laden (öffentliche Liste, kein Key nötig) ----------
-async function loadFreeModels(){
-  try {
-    const res = await fetch("https://openrouter.ai/api/v1/models");
-    if (!res.ok) throw new Error("HTTP " + res.status);
-    const data = await res.json();
-    const free = (data.data || []).filter(m => {
-      const p = m.pricing || {};
-      return parseFloat(p.prompt) === 0 && parseFloat(p.completion) === 0 && !/lyria/.test(m.id);
-    });
-    free.sort((a,b) => (b.id.startsWith("deepseek/")?1:0) - (a.id.startsWith("deepseek/")?1:0));
-    const group = $("model").querySelector("optgroup");
-    group.innerHTML = '<option value="openrouter|openrouter/free">Kostenlos · automatisch</option>' +
-      free.map(m => '<option value="openrouter|' + m.id + '">' + m.id.replace(":free","") + " (gratis)</option>").join("");
-    applySavedModel();
-    const hasDS = free.some(m => m.id.startsWith("deepseek/"));
-    $("freeModelsHint").textContent = free.length + " kostenlose Modelle verfügbar" +
-      (hasDS ? " – DeepSeek ist dabei!" : " (DeepSeek ist gerade nicht dabei – Gratis-Angebote wechseln; die anderen Modelle funktionieren trotzdem).");
-  } catch (e) {
-    $("freeModelsHint").textContent = "Kostenlose Modelle konnten nicht geladen werden (" + e.message +
-      "). „Kostenlos · automatisch“ funktioniert trotzdem.";
-  }
+["model","mode","thinking"].forEach(id => $(id).addEventListener("change", e => {
+  localStorage.setItem(LS[id], e.target.value);
+  if (id === "model") updateThinkingState();
+}));
+function updateThinkingState(){
+  const isDS = $("model").value.startsWith("deepseek|");
+  $("thinking").disabled = !isDS;
+  $("thinking").title = isDS ? "" : "Nur bei der DeepSeek API verfügbar";
 }
-loadFreeModels();
+updateThinkingState();
 
-// ---------- Seitenleiste / Navigation ----------
+// ================= Seitenleiste / Navigation =================
 function openSidebar(scrollToId){
   $("sidebar").classList.add("open");
   $("scrim").classList.add("show");
@@ -370,26 +470,60 @@ function openSidebar(scrollToId){
 function closeSidebar(){ $("sidebar").classList.remove("open"); $("scrim").classList.remove("show"); }
 $("menuBtn").onclick = () => { $("sidebar").classList.contains("open") ? closeSidebar() : openSidebar(); };
 $("scrim").onclick = closeSidebar;
+$("newSessionBtn").onclick = startNewSession;
 $("navPlugins").onclick = () => openSidebar("freeSection");
 $("navAuto").onclick = () => openSidebar("apiSection");
 $("navWorkspace").onclick = () => openSidebar("filesSection");
-$("plusBtn").onclick = () => openSidebar("filesSection");
-$("newSessionBtn").onclick = () => {
-  if (messages.length && !confirm("Neue Session starten? Der aktuelle Chat wird gelöscht.")) return;
-  localStorage.removeItem(LS.history);
-  location.reload();
-};
 $("showKey").onclick = () => { const f = $("apiKey"); f.type = f.type === "password" ? "text" : "password"; };
 $("saveKey").onclick = () => {
   localStorage.setItem(LS.key, $("apiKey").value.trim());
-  alert($("apiKey").value.trim() ? "API-Key auf diesem Tablet gespeichert." : "Kein Key eingegeben.");
+  alert($("apiKey").value.trim() ? "DeepSeek API-Key gespeichert." : "Kein Key eingegeben.");
 };
 $("saveOrKey").onclick = () => {
-  localStorage.setItem("dshTablet.orKey", $("orKey").value.trim());
+  localStorage.setItem(LS.orKey, $("orKey").value.trim());
   alert($("orKey").value.trim() ? "OpenRouter-Key gespeichert – jetzt unten ein Gratis-Modell wählen." : "Kein Key eingegeben.");
 };
 
-// ---------- Schnell-Aufgaben ----------
+// Externe Links: im Browser neuer Tab, in der Android-App über die Brücke im Systembrowser
+function openExternal(url){
+  if (window.AndroidBridge && window.AndroidBridge.openUrl) { window.AndroidBridge.openUrl(url); return; }
+  window.open(url, "_blank", "noopener");
+}
+document.addEventListener("click", e => {
+  const a = e.target.closest('a[target="_blank"]');
+  if (a) { e.preventDefault(); openExternal(a.href); }
+});
+
+// ================= Kostenlose OpenRouter-Modelle live laden =================
+async function loadFreeModels(){
+  try {
+    const res = await fetch("https://openrouter.ai/api/v1/models");
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const data = await res.json();
+    freeModels = (data.data || []).filter(m => {
+      const p = m.pricing || {};
+      return parseFloat(p.prompt) === 0 && parseFloat(p.completion) === 0 && !/lyria/.test(m.id);
+    });
+    freeModels.sort((a,b) => (b.id.startsWith("deepseek/")?1:0) - (a.id.startsWith("deepseek/")?1:0));
+    const group = $("model").querySelector("optgroup");
+    group.innerHTML = '<option value="openrouter|openrouter/free">Kostenlos · automatisch</option>' +
+      freeModels.map(m => {
+        const vision = (m.architecture?.input_modalities || []).includes("image");
+        return '<option value="openrouter|' + m.id + '">' + m.id.replace(":free","") + (vision ? " · Bilder" : "") + "</option>";
+      }).join("");
+    applySavedModel();
+    updateThinkingState();
+    const hasDS = freeModels.some(m => m.id.startsWith("deepseek/"));
+    $("freeModelsHint").textContent = freeModels.length + " kostenlose Modelle verfügbar" +
+      (hasDS ? " – DeepSeek ist dabei!" : " (DeepSeek ist gerade nicht dabei – Gratis-Angebote wechseln; die anderen Modelle funktionieren trotzdem).");
+  } catch (e) {
+    $("freeModelsHint").textContent = "Kostenlose Modelle konnten nicht geladen werden (" + e.message +
+      "). „Kostenlos · automatisch“ funktioniert trotzdem.";
+  }
+}
+loadFreeModels();
+
+// ================= Schnell-Aufgaben =================
 const CHIPS = [
   "Baue eine Webseite: Koch-Rezept-Tagebuch mit Liste und Suche",
   "Schreibe ein Python-Programm: Taschenrechner mit Menü",
@@ -403,7 +537,48 @@ CHIPS.forEach(t => {
   $("chips").appendChild(b);
 });
 
-// ---------- Markdown-light (sicher: erst escapen) ----------
+// ================= Anhänge (Fotos & Dateien) =================
+$("plusBtn").onclick = () => $("fileInput").click();
+$("fileInput").onchange = async e => {
+  for (const f of e.target.files) await readAttachment(f);
+  e.target.value = "";
+  renderAttachments();
+};
+async function readAttachment(f){
+  const MAX = 6 * 1024 * 1024;
+  if (f.size > MAX) { alert("„" + f.name + "“ ist zu groß (max. 6 MB)."); return; }
+  if (/^image\//.test(f.type)) {
+    const dataUrl = await new Promise((ok, err) => {
+      const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = err; r.readAsDataURL(f);
+    });
+    pendingFiles.push({ name:f.name, kind:"image", dataUrl });
+  } else {
+    const text = await f.text();
+    pendingFiles.push({ name:f.name, kind:"text", content:text });
+  }
+}
+function renderAttachments(){
+  const box = $("attachments");
+  box.innerHTML = "";
+  pendingFiles.forEach((pf, i) => {
+    const chip = document.createElement("span"); chip.className = "attChip";
+    const label = document.createElement("span");
+    label.textContent = (pf.kind === "image" ? "🖼 " : "📄 ") + pf.name;
+    const x = document.createElement("button"); x.type = "button"; x.textContent = "×"; x.title = "Entfernen";
+    x.onclick = () => { pendingFiles.splice(i, 1); renderAttachments(); };
+    chip.append(label, x); box.appendChild(chip);
+  });
+}
+// Datei per Drag & Drop in die Eingabe ziehen (Tablet: selten, Desktop: praktisch)
+$("composer").addEventListener("dragover", e => { e.preventDefault(); $("composer").classList.add("dragOver"); });
+$("composer").addEventListener("dragleave", () => $("composer").classList.remove("dragOver"));
+$("composer").addEventListener("drop", async e => {
+  e.preventDefault(); $("composer").classList.remove("dragOver");
+  for (const f of e.dataTransfer.files) await readAttachment(f);
+  renderAttachments();
+});
+
+// ================= Markdown-light (sicher: erst escapen) =================
 function esc(s){ return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
 function renderMD(text){
   // Code-Blöcke zuerst aus dem ROHEN Text lösen, danach alles einmal escapen.
@@ -428,29 +603,39 @@ function renderMD(text){
     .map(seg => seg.startsWith("<pre") ? seg : seg.replace(/\n/g, "<br>")).join("");
 }
 
-// ---------- Chat-Anzeige ----------
+// ================= Chat-Anzeige =================
 const chat = $("chat"), chatInner = $("chatInner");
 function scrollDown(){ chat.scrollTop = chat.scrollHeight; }
-function addMsg(role, text){
+function addMsg(role, text, display){
   const d = document.createElement("div");
   d.className = "msg " + role;
-  d.innerHTML = '<div class="role">' + (role === "user" ? "Du" : "DeepSeek") + "</div>" +
-    (role === "user" ? esc(text).replace(/\n/g,"<br>") : renderMD(text));
+  let inner;
+  if (role === "user") {
+    const shown = display || text;
+    const tags = (shown.match(/^\[Anhang: .*\]/gm) || []).map(t =>
+      '<div class="attachTag">' + esc(t.replace(/^\[Anhang: /, "").replace(/\]$/, "")) + "</div>").join("");
+    const plain = shown.replace(/^\[Anhang: .*\]\s*$/gm, "").trim();
+    inner = (plain ? esc(plain).replace(/\n/g,"<br>") : "") + (tags ? "<div style='margin-top:6px'>" + tags + "</div>" : "");
+  } else {
+    inner = renderMD(text);
+  }
+  d.innerHTML = '<div class="role">' + (role === "user" ? "Du" : "DeepSeek") + "</div>" + inner;
   chatInner.appendChild(d); scrollDown(); return d;
 }
-function saveHistory(){
-  const h = messages.slice(-30).map(m => ({role:m.role, content:m.content}));
-  localStorage.setItem(LS.history, JSON.stringify(h));
+function renderChat(){
+  [...chatInner.querySelectorAll(".msg,.err")].forEach(el => el.remove());
+  $("welcomeMsg").style.display = messages.length ? "none" : "";
+  messages.forEach(m => addMsg(m.role, m.content, m.display));
+  scrollDown();
 }
-// Verlauf (ohne System-Prompt) wiederherstellen
-messages.forEach(m => addMsg(m.role, m.content));
+renderChat();
+renderSessions();
 
 chat.addEventListener("click", e => {
   const btn = e.target.closest("[data-save],[data-copy]");
   if (btn) handleCodeAction(btn);
 });
 function handleCodeAction(btn){
-  // Zugehörigen <pre>-Block finden (der direkt vor den Buttons steht)
   let preEl = btn.previousElementSibling;
   while (preEl && preEl.tagName !== "PRE") preEl = preEl.previousElementSibling;
   const codeEl = preEl && preEl.querySelector("code");
@@ -488,7 +673,7 @@ function download(name, content){
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 
-// ---------- Dateien-Verwaltung ----------
+// ================= Dateien-Verwaltung =================
 function persistFiles(){ localStorage.setItem(LS.files, JSON.stringify(files)); }
 function renderFiles(){
   const names = Object.keys(files);
@@ -520,7 +705,7 @@ $("addFile").onclick = () => {
 };
 renderFiles();
 
-// ---------- Senden / Streaming ----------
+// ================= Senden / Streaming =================
 const SYSTEM = {
   coding: "Du bist DeepSeek Harness auf einem Android-Tablet. Antworte immer auf Deutsch, freundlich und einfach erklärt. " +
     "Wenn der Nutzer ein Programm/eine Datei will: gib den VOLLSTÄNDIGEN, sofort lauffähigen Code in einem ```block. " +
@@ -532,7 +717,7 @@ const SYSTEM = {
 $("composer").addEventListener("submit", async e => {
   e.preventDefault();
   const text = $("input").value.trim();
-  if (!text || controller) return;
+  if ((!text && !pendingFiles.length) || controller) return;
   const [provider, model] = $("model").value.split("|");
   const key = (provider === "openrouter" ? $("orKey") : $("apiKey")).value.trim();
   if (!key) {
@@ -547,10 +732,40 @@ $("composer").addEventListener("submit", async e => {
     }
     return;
   }
-  $("input").value = "";
-  $("input").style.height = "auto";
-  messages.push({role:"user", content:text});
-  addMsg("user", text); saveHistory();
+  const images = pendingFiles.filter(p => p.kind === "image");
+  const textFiles = pendingFiles.filter(p => p.kind === "text");
+  if (images.length && provider !== "openrouter") {
+    showError("Bilder gehen nur mit den OpenRouter-Modellen (die DeepSeek-API nimmt hier keine Fotos an). " +
+      "Entferne die Bilder oder wähle unten ein OpenRouter-Modell.");
+    return;
+  }
+  if (images.length) {
+    const sel = $("model").value.replace("openrouter|","");
+    const m = freeModels.find(x => x.id === sel);
+    const vision = sel === "openrouter/free" || (m && (m.architecture?.input_modalities || []).includes("image"));
+    if (!vision) {
+      if (!confirm("Das gewählte Modell kann evtl. keine Bilder lesen. Trotzdem senden?")) return;
+    }
+  }
+
+  // Nachricht zusammenbauen
+  let fullText = text;
+  textFiles.forEach(p => {
+    fullText += "\n\n--- Datei: " + p.name + " ---\n```\n" + p.content.slice(0, 20000) + "\n```";
+  });
+  const display = [text, ...pendingFiles.map(p => "[Anhang: " + p.name + "]")].filter(Boolean).join("\n");
+  const storedContent = fullText + images.map(p => "\n[Anhang: " + p.name + "]").join("");
+  const apiContent = images.length
+    ? [{ type:"text", text: fullText || "(Bild gesendet)" },
+       ...images.map(p => ({ type:"image_url", image_url:{ url:p.dataUrl } }))]
+    : fullText;
+
+  $("input").value = ""; $("input").style.height = "auto";
+  pendingFiles.length = 0; renderAttachments();
+  const userMsg = { role:"user", content: storedContent, display };
+  messages.push(userMsg);
+  addMsg("user", storedContent, display);
+  saveCurrentChat(); renderSessions();
 
   const bubble = addMsg("assistant", "");
   bubble.innerHTML = '<div class="role">DeepSeek</div><div class="think" hidden></div><div class="text">Denke nach …</div>';
@@ -562,10 +777,9 @@ $("composer").addEventListener("submit", async e => {
     const url = provider === "openrouter"
       ? "https://openrouter.ai/api/v1/chat/completions"
       : "https://api.deepseek.com/chat/completions";
-    const body = {
-      model, stream: true,
-      messages: [{role:"system", content: SYSTEM[$("mode").value]}, ...messages]
-    };
+    const apiMessages = messages.map(m => ({ role:m.role, content:m.content }));
+    apiMessages[apiMessages.length - 1] = { role:"user", content: apiContent };
+    const body = { model, stream:true, messages:[{ role:"system", content: SYSTEM[$("mode").value] }, ...apiMessages] };
     if (provider === "deepseek") body.thinking = { type: $("thinking").value };
     const res = await fetch(url, {
       method:"POST", signal: controller.signal,
@@ -595,12 +809,14 @@ $("composer").addEventListener("submit", async e => {
         if (d.content) { answer += d.content; textEl.innerHTML = renderMD(answer); scrollDown(); }
       }
     }
-    if (!answer) answer = "(Keine Antwort erhalten – erneut senden oder „Nachdenken“ ausschalten.)";
+    if (!answer) answer = "(Keine Antwort erhalten – erneut senden oder ein anderes Modell wählen.)";
     textEl.innerHTML = renderMD(answer);
-    messages.push({role:"assistant", content:answer}); saveHistory();
+    messages.push({ role:"assistant", content:answer });
+    saveCurrentChat(); renderSessions();
   } catch (err) {
     if (err.name === "AbortError") {
       textEl.innerHTML = renderMD(answer || "(Abgebrochen.)");
+      if (answer) { messages.push({ role:"assistant", content:answer }); saveCurrentChat(); renderSessions(); }
     } else {
       console.error(err);
       showError("Verbindung fehlgeschlagen: " + err.message +

@@ -16,6 +16,7 @@ import android.view.View;
 import android.webkit.CookieManager;
 import android.webkit.DownloadListener;
 import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -40,11 +41,21 @@ public class MainActivity extends Activity {
     private static final String KEY_URL = "url";
     private static final String BUILTIN_URL = "file:///android_asset/index.html";
 
+    private static final int REQ_FILE = 41;
+
     private WebView webView;
     private String currentUrl = BUILTIN_URL;
+    private ValueCallback<Uri[]> filePathCallback;
 
-    /** Bruecke fuer Datei-Downloads aus der Web-App (Blob-Downloads kann WebView sonst nicht). */
+    /** Bruecke fuer Downloads und externe Links aus der Web-App. */
     public class AndroidBridge {
+        @JavascriptInterface
+        public void openUrl(String url) {
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+            } catch (Exception ignored) { }
+        }
+
         @JavascriptInterface
         public void saveFile(String name, String base64Content) {
             try {
@@ -97,7 +108,22 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
-        webView.setWebChromeClient(new WebChromeClient());
+        // Datei-/Foto-Auswahl aus der Web-App heraus (input type=file)
+        webView.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback,
+                                            FileChooserParams params) {
+                if (filePathCallback != null) filePathCallback.onReceiveValue(null);
+                filePathCallback = callback;
+                try {
+                    startActivityForResult(params.createIntent(), REQ_FILE);
+                    return true;
+                } catch (Exception e) {
+                    filePathCallback = null;
+                    return false;
+                }
+            }
+        });
         webView.getSettings().setJavaScriptEnabled(true);
         webView.getSettings().setDomStorageEnabled(true);
         webView.getSettings().setDatabaseEnabled(true);
@@ -168,6 +194,16 @@ public class MainActivity extends Activity {
             default:
                 return super.onOptionsItemSelected(item);
         }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode == REQ_FILE && filePathCallback != null) {
+            filePathCallback.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultCode, data));
+            filePathCallback = null;
+            return;
+        }
+        super.onActivityResult(requestCode, resultCode, data);
     }
 
     @SuppressWarnings("deprecation")
