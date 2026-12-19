@@ -204,6 +204,41 @@
   .modePill{display:flex;align-items:center;gap:6px;color:#c9cfda;font-size:13.5px}
   .modePill .icon{width:16px;height:16px;color:#9aa3af}
   .footNote{text-align:center;color:var(--faint);font-size:11.5px;padding:8px 0 max(8px,env(safe-area-inset-bottom))}
+  .composerWrap{position:relative}
+  #mentionBox{position:absolute;left:16px;right:16px;bottom:calc(100% - 6px);max-width:788px;margin:0 auto;
+    background:#1a1d23;border:1px solid #333842;border-radius:14px;box-shadow:0 14px 44px rgba(0,0,0,.55);
+    padding:6px;z-index:60;max-height:230px;overflow:auto}
+  #mentionBox button{display:flex;width:100%;align-items:center;gap:9px;padding:9px 11px;border-radius:9px;
+    color:#d3d9e2;font-size:14px;text-align:left;min-height:40px}
+  #mentionBox button:hover,#mentionBox button.sel{background:var(--selected);color:#fff}
+  #mentionBox .mt{color:var(--faint);font-size:11.5px;margin-left:auto}
+  .toolCard{border:1px solid var(--line);border-left:3px solid var(--accent);background:#12141a;
+    border-radius:11px;padding:9px 12px;font-size:13.5px}
+  .toolCard.fail{border-left-color:#f87171}
+  .toolCard .tHead{display:flex;align-items:center;gap:8px;color:#c9d2df;font-weight:600;font-size:13px}
+  .toolCard .tStatus{margin-left:auto;font-size:12px}
+  .toolCard .tStatus.ok{color:#4ade80}
+  .toolCard .tStatus.bad{color:#f87171}
+  .toolCard details{margin-top:6px}
+  .toolCard summary{color:var(--muted);cursor:pointer;font-size:12.5px;padding:2px 0}
+  .toolCard pre{background:#0b0d11;border:1px solid #23262e;border-radius:9px;padding:9px 11px;
+    white-space:pre-wrap;font-size:12.5px;margin:7px 0 2px;color:#c3cad4}
+  #terminalPanel{position:fixed;left:0;right:0;bottom:0;height:48vh;z-index:90;background:#0b0d10;
+    border-top:1px solid #333842;display:flex;flex-direction:column;box-shadow:0 -18px 50px rgba(0,0,0,.6)}
+  #terminalPanel[hidden]{display:none}
+  .termHead{display:flex;align-items:center;gap:10px;padding:9px 14px;border-bottom:1px solid #1e2126;
+    font-size:13px;color:#c9d2df;font-weight:600}
+  .termHead button{margin-left:auto;font-size:20px;line-height:1;color:var(--muted);padding:3px 9px;border-radius:7px}
+  .termHead button:hover{background:var(--hover);color:#fff}
+  #termOut{flex:1;overflow:auto;margin:0;padding:10px 14px;font:13px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;
+    color:#c9d2df;white-space:pre-wrap;word-break:break-word}
+  .termInputRow{display:flex;align-items:center;gap:9px;padding:9px 14px;border-top:1px solid #1e2126;
+    padding-bottom:max(9px,env(safe-area-inset-bottom))}
+  #termPrompt{color:#4ade80;font-family:ui-monospace,Consolas,monospace;font-size:14px}
+  #termIn{flex:1;background:transparent;border:0;outline:none;color:#fff;
+    font:14px ui-monospace,SFMono-Regular,Consolas,monospace;padding:8px 2px;min-height:38px}
+  .checkRow{display:flex;align-items:center;gap:9px;margin-top:10px;font-size:13.5px;color:#c9d2df}
+  .checkRow input{width:19px;height:19px;accent-color:var(--accent);flex:0 0 auto}
 </style>
 </head>
 <body>
@@ -283,6 +318,9 @@
       <div class="row" style="margin-top:10px">
         <button id="buildBtn" class="btn small good" type="button">🔨 Build (Webseite bündeln)</button>
       </div>
+      <label class="checkRow"><input type="checkbox" id="autoFix" checked> Automatisch testen &amp; Fehler reparieren</label>
+      <div class="hint">Nach jeder Antwort mit Code führt die App die Dateien aus (Werkzeug-Karten im Chat).
+        Schlägt ein Test fehl, bittet sie das Modell automatisch um eine Korrektur.</div>
       <div class="hint">Der Build steckt alle Dateien (HTML + CSS + JS) zu <b>einer fertigen Webseite</b> zusammen
         (<b>build-index.html</b>) und erstellt <b>netlify-upload.zip</b> für Netlify.</div>
 
@@ -334,6 +372,7 @@
     </div></div>
 
     <div class="composerWrap"><div class="composerInner">
+      <div id="mentionBox" hidden></div>
       <div class="chips" id="chips"></div>
       <form id="composer">
         <div id="attachments"></div>
@@ -341,6 +380,9 @@
         <div class="composerBar">
           <button class="roundBtn" id="plusBtn" type="button" aria-label="Datei oder Foto anhängen" title="Datei oder Foto anhängen">
             <svg class="icon" viewBox="0 0 24 24" style="width:17px;height:17px"><path d="M12 5v14M5 12h14"/></svg>
+          </button>
+          <button class="roundBtn" id="termBtn" type="button" aria-label="Terminal öffnen" title="Terminal / Shell">
+            <svg class="icon" viewBox="0 0 24 24" style="width:17px;height:17px"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M7 9l3 2.5L7 14M12.5 14.5H17"/></svg>
           </button>
           <span class="modePill" title="Modus">
             <svg class="icon" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"/><path d="M9 12l2 2 4-4.5"/></svg>
@@ -372,6 +414,12 @@
       <div class="footNote">DeepSeek Harness (Tablet) · inoffizielle Version · Antworten können Fehler enthalten</div>
     </div></div>
   </main>
+</div>
+
+<div id="terminalPanel" hidden>
+  <div class="termHead"><span>Terminal — Shell</span><span style="color:var(--faint);font-weight:400;font-size:12px">Befehle: ls · cat · echo · python · node · grep · zip · build · help</span><button id="termClose" type="button" aria-label="Terminal schließen">×</button></div>
+  <pre id="termOut"></pre>
+  <div class="termInputRow"><span id="termPrompt">$</span><input id="termIn" autocomplete="off" autocapitalize="none" placeholder="Befehl eingeben, z. B. ls oder python test.py"></div>
 </div>
 
 <div id="modal" class="modal" hidden>
@@ -977,8 +1025,8 @@ function autoCreateFiles(answer){
   while ((m = re.exec(answer))) {
     const lang = (m[1] || "").toLowerCase();
     const code = m[2].replace(/\n$/, "");
-    if (code.split("\n").length < 3) continue;
     const nameMatch = code.match(/^\s*(?:#|\/\/|\/\*|<!--)\s*datei:\s*([^\s*<>]+)/i);
+    if (code.split("\n").length < 3 && !nameMatch) continue;
     const defaults = { html:"webseite.html", htm:"webseite.html", py:"programm.py", python:"programm.py",
                        js:"programm.js", javascript:"programm.js", ts:"programm.ts", css:"style.css",
                        json:"daten.json", java:"Main.java", kt:"Main.kt", sql:"abfrage.sql" };
@@ -1021,6 +1069,67 @@ function previewFile(n){
 
 function testFile(n){ runCode("Test: " + n, n, files[n].content); }
 let pyodideCache = null;
+async function getPyodide(){
+  if (pyodideCache) return pyodideCache;
+  const mod = await import("https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide.mjs");
+  pyodideCache = await mod.loadPyodide({ indexURL: "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/" });
+  return pyodideCache;
+}
+// JavaScript sicher ausführen und Ausgaben als Text zurückgeben (ohne Fenster)
+function jsTestSrcdoc(code, postMsg){
+  const clean = code.replace(/<\/script/gi, "<\\/script");
+  return '<!DOCTYPE html><html><head><meta charset="utf-8">' +
+    '<style>body{font:13px ui-monospace,Consolas,monospace;background:#0f1115;color:#dfe4ee;padding:10px;margin:0;white-space:pre-wrap}</style>' +
+    '</head><body><div id="out"></div><scr' + 'ipt>\n' +
+    'const out=document.getElementById("out");\n' +
+    'const log=(...a)=>{out.textContent+=a.map(x=>{try{return typeof x==="object"?JSON.stringify(x):String(x)}catch(e){return String(x)}}).join(" ")+"\\n"};\n' +
+    'console.log=log;console.warn=(...a)=>log("WARNUNG:",...a);console.error=(...a)=>log("FEHLER:",...a);\n' +
+    'window.onerror=(m,s,l)=>{log("FEHLER:",m,"(Zeile "+l+")");return false};\n' +
+    'try{\n' + clean + '\n}catch(e){log("FEHLER:",e.message)}\n' +
+    'log("--- Test beendet ---");\n' +
+    (postMsg ? 'try{parent.postMessage({__dshOut:out.textContent},"*")}catch(e){}\n' : '') +
+    '<\/scr' + 'ipt></body></html>';
+}
+function captureJs(code){
+  return new Promise(resolve => {
+    const iframe = document.createElement("iframe");
+    iframe.setAttribute("sandbox", "allow-scripts allow-modals");
+    iframe.style.cssText = "position:fixed;left:-9999px;top:0;width:10px;height:10px;opacity:0;pointer-events:none";
+    let done = false;
+    const timer = setTimeout(() => finish("FEHLER: Zeitüberschreitung beim Ausführen"), 6000);
+    function finish(txt){
+      if (done) return; done = true;
+      window.removeEventListener("message", onMsg);
+      clearTimeout(timer);
+      iframe.remove();
+      resolve(txt);
+    }
+    function onMsg(e){
+      if (e.source === iframe.contentWindow && e.data && typeof e.data.__dshOut === "string")
+        finish(e.data.__dshOut);
+    }
+    window.addEventListener("message", onMsg);
+    iframe.srcdoc = jsTestSrcdoc(code, true);
+    document.body.appendChild(iframe);
+  });
+}
+async function capturePy(code){
+  const py = await getPyodide();
+  const buf = { text: "" };
+  py.setStdout({ batched: s => { buf.text += s + "\n"; } });
+  py.setStderr({ batched: s => { buf.text += s + "\n"; } });
+  let out = buf.text;
+  try {
+    await py.runPythonAsync(code);
+    out = buf.text || "(keine Ausgabe)";
+  } catch (e) {
+    out = buf.text + "FEHLER: " + (e && e.message ? String(e.message) : e);
+  } finally {
+    py.setStdout({ batched: () => {} });
+    py.setStderr({ batched: () => {} });
+  }
+  return String(out).split("\n").slice(-12).join("\n");
+}
 async function runPython(title, name, code){
   openModal("▶ " + title, body => {
     const note = document.createElement("div"); note.className = "hint";
@@ -1031,17 +1140,8 @@ async function runPython(title, name, code){
     body.append(note, out);
     (async () => {
       try {
-        if (!pyodideCache) {
-          const mod = await import("https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide.mjs");
-          pyodideCache = await mod.loadPyodide({ indexURL: "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/" });
-        }
-        const py = pyodideCache;
-        const buf = { text: "" };
-        py.setStdout({ batched: s => { buf.text += s + "\n"; } });
-        py.setStderr({ batched: s => { buf.text += s + "\n"; } });
-        out.textContent = "";
-        await py.runPythonAsync(code);
-        out.textContent = (buf.text || "(keine Ausgabe)") + "\n--- Test beendet ---";
+        const txt = await capturePy(code);
+        out.textContent = txt + "\n--- Test beendet ---";
       } catch (e) {
         out.textContent = "FEHLER: " + (e && e.message ? String(e.message).split("\n").slice(-3).join("\n") : e);
       }
@@ -1051,20 +1151,7 @@ async function runPython(title, name, code){
 function runCode(title, name, content){
   if (/\.py$/i.test(name)) { runPython(title, name, content); return; }
   const isHtml = /\.html?$/i.test(name);
-  let srcdoc = content;
-  if (!isHtml) {
-    // JavaScript in eine Test-Seite einbetten, die Ausgaben und Fehler anzeigt
-    const code = content.replace(/<\/script/gi, "<\\/script");
-    srcdoc = '<!DOCTYPE html><html><head><meta charset="utf-8">' +
-      '<style>body{font:13px ui-monospace,Consolas,monospace;background:#0f1115;color:#dfe4ee;padding:10px;margin:0;white-space:pre-wrap}</style>' +
-      '</head><body><div id="out"></div><scr' + 'ipt>\n' +
-      'const out=document.getElementById("out");\n' +
-      'const log=(...a)=>{out.textContent+=a.map(x=>{try{return typeof x==="object"?JSON.stringify(x):String(x)}catch(e){return String(x)}}).join(" ")+"\\n"};\n' +
-      'console.log=log;console.warn=(...a)=>log("WARNUNG:",...a);console.error=(...a)=>log("FEHLER:",...a);\n' +
-      'window.onerror=(m,s,l)=>{log("FEHLER:",m,"(Zeile "+l+")");return false};\n' +
-      'try{\n' + code + '\n}catch(e){log("FEHLER:",e.message)}\n' +
-      'log("--- Test beendet ---");\n<\/script></body></html>';
-  }
+  const srcdoc = isHtml ? content : jsTestSrcdoc(content);
   openModal("▶ " + title, body => {
     const note = document.createElement("div"); note.className = "hint";
     note.textContent = "Läuft in einer sicheren Sandbox auf deinem Tablet – es werden keine Dateien oder Konten verändert.";
@@ -1079,6 +1166,355 @@ function runCode(title, name, content){
 }
 renderFiles();
 
+// ================= Shell / Terminal =================
+$("autoFix").checked = localStorage.getItem("dshTablet.autoFix") !== "0";
+$("autoFix").addEventListener("change", e => localStorage.setItem("dshTablet.autoFix", e.target.checked ? "1" : "0"));
+let shellCwd = localStorage.getItem("dshTablet.shellCwd") || "";
+function splitShell(line){
+  const tokens = []; let cur = "", q = null, has = false;
+  const push = () => { tokens.push(cur); cur = ""; has = false; };
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (q) { if (ch === q) q = null; else cur += ch; continue; }
+    if (ch === '"' || ch === "'") { q = ch; has = true; continue; }
+    if (ch === ">") {
+      if (has || cur) push();
+      if (line[i + 1] === ">") { tokens.push(">>"); i++; } else tokens.push(">");
+      continue;
+    }
+    if (/\s/.test(ch)) { if (has || cur) push(); continue; }
+    cur += ch; has = true;
+  }
+  if (has || cur) push();
+  return tokens;
+}
+function normPath(p){
+  let segs = [];
+  if (!p.startsWith("/") && shellCwd) segs = shellCwd.split("/").filter(Boolean);
+  for (const part of p.replace(/^\/+/, "").split("/")) {
+    if (!part || part === ".") continue;
+    if (part === "..") segs.pop(); else segs.push(part);
+  }
+  return segs.join("/");
+}
+function isDirPath(p){ return p === "" || !!files[p + "/"] || Object.keys(files).some(k => k.startsWith(p + "/")); }
+function listDir(p){
+  const out = new Map();
+  for (const k of Object.keys(files)) {
+    const rel = p ? (k.startsWith(p + "/") ? k.slice(p.length + 1) : null) : k;
+    if (rel === null || rel === "") continue;
+    const seg = rel.split("/")[0];
+    const isDir = rel.includes("/") || k.endsWith("/");
+    const prev = out.get(seg);
+    out.set(seg, { dir: !!(isDir || (prev && prev.dir)) });
+  }
+  return [...out.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+}
+const SHELL_HELP = [
+  "Verfügbare Befehle:",
+  "  ls [-l] [Ordner]        Dateien anzeigen",
+  "  cd Ordner / cd ..       Ordner wechseln",
+  "  pwd                     aktueller Ordner",
+  "  cat Datei               Inhalt anzeigen",
+  "  echo Text > datei.txt   Text in Datei schreiben (>> anhängen)",
+  "  touch / mkdir / cp / mv / rm [-r]",
+  "  grep [-n] Text Datei    Zeilen suchen",
+  "  head/tail [-n 5] Datei  Anfang/Ende anzeigen",
+  "  wc Datei                Zeilen/Wörter/Zeichen zählen",
+  "  find [Ordner]           alle Dateien auflisten",
+  "  python datei.py         Python ausführen",
+  "  python -c \"print(1+1)\"  Python-Kurzbefehl",
+  "  node datei.js           JavaScript ausführen",
+  "  node -e \"console.log(1)\"",
+  "  zip aus.zip [Dateien]   ZIP erstellen & herunterladen",
+  "  open Datei              Datei ansehen/bearbeiten",
+  "  build / publish         bauen / veröffentlichen",
+  "  clear / help / date"
+].join("\n");
+async function runShell(line){
+  const tokens = splitShell(line.trim());
+  if (!tokens.length) return "";
+  const cmd = tokens[0], args = tokens.slice(1);
+  const KNOWN = ["help","pwd","cd","ls","cat","echo","touch","mkdir","cp","mv","rm","grep","head","tail","wc","find","date","whoami","python","py","node","zip","open","build","publish"];
+  const writeFile = (name, content, append) => {
+    const p = normPath(name);
+    if (!p) throw new Error("Kein Dateiname");
+    const old = append && files[p] ? files[p].content : "";
+    files[p] = { content: old + content, savedAt: Date.now() };
+    persistFiles(); renderFiles();
+  };
+  try {
+    switch (cmd) {
+      case "help": return SHELL_HELP;
+      case "pwd": return "/" + shellCwd;
+      case "whoami": return "dsh-tablet";
+      case "date": return new Date().toLocaleString("de-DE");
+      case "cd": {
+        const dest = normPath(args[0] || "");
+        if (args[0] && !isDirPath(dest)) return "cd: Ordner nicht gefunden: " + args[0];
+        shellCwd = dest; localStorage.setItem("dshTablet.shellCwd", shellCwd);
+        return "";
+      }
+      case "ls": {
+        const long = args.includes("-l");
+        const target = normPath(args.filter(a => !a.startsWith("-"))[1 - 1] || "");
+        if (args.filter(a => !a.startsWith("-")).length && !isDirPath(target)) return "ls: nicht gefunden: " + (args[1] || "");
+        return listDir(target).map(([n, meta]) => {
+          if (!long) return meta.dir ? n + "/" : n;
+          if (meta.dir) return "drwxr-xr-x  ordner  " + n + "/";
+          const f = files[target ? target + "/" + n : n];
+          const kb = f ? (new TextEncoder().encode(f.content).length / 1024).toFixed(1).replace(".", ",") + " KB" : "?";
+          return "-rw-r--r--  " + kb.padStart(8) + "  " + n;
+        }).join("\n") || "(leer)";
+      }
+      case "cat": {
+        const outParts = [];
+        for (const a of args) {
+          const p = normPath(a);
+          if (!files[p]) return "cat: Datei nicht gefunden: " + a;
+          outParts.push(files[p].content);
+        }
+        return outParts.join("\n");
+      }
+      case "echo": {
+        const gi = tokens.findIndex(t => t === ">" || t === ">>");
+        if (gi >= 0) {
+          const text = tokens.slice(1, gi).join(" ") + "\n";
+          writeFile(tokens[gi + 1] || "", tokens[gi] === ">>" ? text : text, tokens[gi] === ">>");
+          return "";
+        }
+        return tokens.slice(1).join(" ");
+      }
+      case "touch": args.forEach(a => { const p = normPath(a); if (!files[p]) writeFile(a, ""); }); return "";
+      case "mkdir": {
+        for (const a of args.filter(x => !x.startsWith("-"))) {
+          const p = normPath(a);
+          if (p) { files[p + "/"] = { content: "", savedAt: Date.now() }; }
+        }
+        persistFiles(); renderFiles(); return "";
+      }
+      case "cp": case "mv": {
+        const src = normPath(args[0] || ""), dst = normPath(args[1] || "");
+        if (!files[src]) return cmd + ": Datei nicht gefunden: " + args[0];
+        files[dst] = { content: files[src].content, savedAt: Date.now() };
+        if (cmd === "mv") delete files[src];
+        persistFiles(); renderFiles(); return "";
+      }
+      case "rm": {
+        const rec = args.includes("-r") || args.includes("-rf");
+        for (const a of args.filter(x => !x.startsWith("-"))) {
+          const p = normPath(a);
+          if (files[p]) delete files[p];
+          else if (rec) Object.keys(files).filter(k => k.startsWith(p + "/")).forEach(k => delete files[k]);
+          else if (isDirPath(p)) return "rm: " + a + " ist ein Ordner (mit -r löschen)";
+        }
+        persistFiles(); renderFiles(); return "";
+      }
+      case "grep": {
+        const numbered = args.includes("-n");
+        const rest = args.filter(a => !a.startsWith("-"));
+        const pat = rest[0] || "", p = normPath(rest[1] || "");
+        if (!files[p]) return "grep: Datei nicht gefunden: " + rest[1];
+        const hits = files[p].content.split("\n").map((l, i) => [l, i + 1]).filter(([l]) => l.includes(pat));
+        return hits.map(([l, n]) => numbered ? n + ":" + l : l).join("\n") || "(kein Treffer)";
+      }
+      case "head": case "tail": {
+        let n = 10; const rest = [];
+        for (let i = 0; i < args.length; i++) {
+          if (args[i] === "-n") n = parseInt(args[++i], 10) || 10;
+          else rest.push(args[i]);
+        }
+        const p = normPath(rest[0] || "");
+        if (!files[p]) return cmd + ": Datei nicht gefunden";
+        const lines = files[p].content.split("\n");
+        return (cmd === "head" ? lines.slice(0, n) : lines.slice(-n)).join("\n");
+      }
+      case "wc": {
+        const p = normPath(args.filter(a => !a.startsWith("-"))[0] || "");
+        if (!files[p]) return "wc: Datei nicht gefunden";
+        const c = files[p].content;
+        return c.split("\n").length + " Zeilen  " + c.split(/\s+/).filter(Boolean).length + " Woerter  " + c.length + " Zeichen  " + p;
+      }
+      case "find": {
+        const p = normPath(args[0] || "");
+        const hits = Object.keys(files).filter(k => !p || k.startsWith(p + "/") || k === p);
+        return hits.sort().join("\n") || "(nichts gefunden)";
+      }
+      case "python": case "py": {
+        if (args[0] === "-c") return await capturePy(args.slice(1).join(" "));
+        const p = normPath(args[0] || "");
+        if (!files[p]) return "python: Datei nicht gefunden: " + args[0];
+        return await capturePy(files[p].content);
+      }
+      case "node": {
+        if (args[0] === "-e") return await captureJs(args.slice(1).join(" "));
+        const p = normPath(args[0] || "");
+        if (!files[p]) return "node: Datei nicht gefunden: " + args[0];
+        return await captureJs(files[p].content);
+      }
+      case "zip": {
+        const out = args[0]; const targets = args.slice(1);
+        const wanted = targets.length ? targets : Object.keys(files);
+        const entries = [];
+        for (const t of wanted) {
+          const p = normPath(t);
+          if (files[p]) entries.push({ name: p, data: new TextEncoder().encode(files[p].content) });
+          else Object.keys(files).filter(k => k.startsWith(p + "/")).forEach(k =>
+            entries.push({ name: k, data: new TextEncoder().encode(files[k].content) }));
+        }
+        if (!entries.length) return "zip: keine Dateien gefunden";
+        await downloadZip(out || "archiv.zip", makeZip(entries));
+        return "ZIP erstellt: " + (out || "archiv.zip") + " (" + entries.length + " Dateien, heruntergeladen)";
+      }
+      case "open": {
+        const p = normPath(args[0] || "");
+        if (!files[p]) return "open: Datei nicht gefunden: " + args[0];
+        previewFile(p); return "";
+      }
+      case "build": buildProject(); return "Build gestartet …";
+      case "publish": publishWeb(); return "Veröffentlichen gestartet …";
+    }
+  } catch (e) { return "Fehler: " + e.message; }
+  // Unbekannter Befehl: in der Android-App echte Geräte-Shell versuchen
+  if (window.AndroidBridge && window.AndroidBridge.shell) {
+    try { return "📱 Geräte-Shell:\n" + window.AndroidBridge.shell(line); }
+    catch (e) { return "Geräte-Shell Fehler: " + e.message; }
+  }
+  if (!KNOWN.includes(cmd))
+    return "Befehl nicht gefunden: " + cmd + "\nTippe „help“ für alle Befehle. (Hier gibt es keine echte Linux-Shell – Termux wäre nötig.)";
+  return "";
+}
+// Terminal-Fenster
+let termHistory = [], termHistIdx = -1;
+function termPromptText(){ return "workspace" + (shellCwd ? "/" + shellCwd : "") + " $"; }
+function termPrint(s){ const o = $("termOut"); o.textContent += s + "\n"; o.scrollTop = o.scrollHeight; }
+function openTerminal(){
+  $("terminalPanel").hidden = false;
+  $("termPrompt").textContent = termPromptText();
+  if (!$("termOut").textContent) termPrint("DSH-Shell – tippe „help“. Dateien kommen aus deinem Workspace.\n");
+  setTimeout(() => $("termIn").focus(), 60);
+}
+function closeTerminal(){ $("terminalPanel").hidden = true; }
+$("termBtn").onclick = openTerminal;
+$("termClose").onclick = closeTerminal;
+$("termIn").addEventListener("keydown", async e => {
+  if (e.key === "Enter") {
+    const line = $("termIn").value; $("termIn").value = "";
+    if (line.trim()) { termHistory.push(line); termHistIdx = termHistory.length; }
+    termPrint(termPromptText() + " " + line);
+    const t = line.trim();
+    if (t === "clear") { $("termOut").textContent = ""; return; }
+    if (t === "exit" || t === "close") { closeTerminal(); return; }
+    termPrint(await runShell(line));
+    $("termPrompt").textContent = termPromptText();
+  } else if (e.key === "ArrowUp") {
+    e.preventDefault();
+    if (termHistIdx > 0) { termHistIdx--; $("termIn").value = termHistory[termHistIdx] || ""; }
+  } else if (e.key === "ArrowDown") {
+    e.preventDefault();
+    if (termHistIdx < termHistory.length) { termHistIdx++; $("termIn").value = termHistory[termHistIdx] || ""; }
+  }
+});
+
+// ================= '/'-Befehle in der Eingabe =================
+function helpText(){
+  return "Hier sind meine Befehle – einfach in die Eingabe tippen:\n" +
+    "- **/help** – diese Liste\n- **/new** – neue Session (alte bleibt gespeichert)\n" +
+    "- **/build** – Webseite bündeln\n- **/publish** – Webseite veröffentlichen (GitHub-Link)\n" +
+    "- **/test datei.js** – Datei testen/ausführen\n- **/files** – Dateien öffnen\n" +
+    "- **/terminal** – Shell öffnen (ls, cat, python, node …)\n" +
+    "- **/model** – welches Modell läuft gerade";
+}
+function handleSlash(raw){
+  const parts = raw.slice(1).split(/\s+/);
+  const cmd = (parts.shift() || "").toLowerCase(), arg = parts.join(" ");
+  switch (cmd) {
+    case "help": addMsg("assistant", helpText(), null, Date.now()); break;
+    case "new": case "clear": startNewSession(); break;
+    case "build": buildProject(); break;
+    case "publish": publishWeb(); break;
+    case "files": openSidebar("filesSection"); break;
+    case "terminal": case "shell": case "term": openTerminal(); break;
+    case "test":
+      if (arg && files[arg]) testFile(arg);
+      else showError("Datei nicht gefunden: " + (arg || "(leer)") + "\nTippe /files oder schau links in der Liste.");
+      break;
+    case "model": {
+      const sel = $("model").selectedOptions[0];
+      addMsg("assistant", "Aktuell gewählt: **" + sel.textContent + "**\nModus: " + $("mode").selectedOptions[0].textContent, null, Date.now());
+      break;
+    }
+    default:
+      addMsg("assistant", "Unbekannter Befehl „/" + esc(cmd) + "“. Tippe **/help** für alle Befehle.", null, Date.now());
+  }
+}
+
+// ================= '@Datei'-Erwähnungen =================
+function updateMention(){
+  const ta = $("input"), box = $("mentionBox");
+  const upto = ta.value.slice(0, ta.selectionStart);
+  const m = upto.match(/@([^\s@]*)$/);
+  if (!m) { box.hidden = true; return; }
+  const q = m[1].toLowerCase();
+  const cand = Object.keys(files).filter(n => n.toLowerCase().includes(q)).slice(0, 8);
+  if (!cand.length) { box.hidden = true; return; }
+  box.innerHTML = "";
+  cand.forEach(n => {
+    const b = document.createElement("button"); b.type = "button";
+    const icon = document.createElement("span"); icon.textContent = "📄";
+    const name = document.createElement("span"); name.textContent = n;
+    const time = document.createElement("span"); time.className = "mt"; time.textContent = fmtTime(files[n].savedAt);
+    b.append(icon, name, time);
+    b.onclick = () => {
+      const before = ta.value.slice(0, m.index), after = ta.value.slice(ta.selectionStart);
+      ta.value = before + "@" + n + " " + after;
+      ta.focus(); ta.selectionStart = before.length + n.length + 2;
+      box.hidden = true; ta.dispatchEvent(new Event("input"));
+    };
+    box.appendChild(b);
+  });
+  box.hidden = false;
+}
+$("input").addEventListener("input", updateMention);
+$("input").addEventListener("blur", () => setTimeout(() => { $("mentionBox").hidden = true; }, 180));
+
+// ================= Werkzeug-Schleife: automatisch testen & reparieren =================
+let fixRounds = 0;
+function addToolCard(title, good, output){
+  const d = document.createElement("div");
+  d.className = "toolCard" + (good ? "" : " fail");
+  const head = document.createElement("div"); head.className = "tHead";
+  const t = document.createElement("span"); t.textContent = "🔧 " + title;
+  const st = document.createElement("span");
+  st.className = "tStatus " + (good ? "ok" : "bad"); st.textContent = good ? "✓ bestanden" : "✗ fehlgeschlagen";
+  head.append(t, st);
+  const det = document.createElement("details"); if (!good) det.open = true;
+  const sum = document.createElement("summary"); sum.textContent = "Ausgabe ansehen";
+  const pre = document.createElement("pre");
+  pre.textContent = String(output || "(keine Ausgabe)").slice(0, 3000);
+  det.append(sum, pre);
+  d.append(head, det);
+  chatInner.appendChild(d); scrollDown();
+}
+async function autoTestFiles(created){
+  const failures = [];
+  for (const n of created) {
+    if (!files[n]) continue;
+    if (/\.(js)$/i.test(n)) {
+      const out = await captureJs(files[n].content);
+      const bad = /FEHLER/.test(out);
+      addToolCard("Ausführen: " + n + " (JavaScript)", !bad, out);
+      if (bad) failures.push({ name: n, error: out });
+    } else if (/\.py$/i.test(n)) {
+      const out = await capturePy(files[n].content);
+      const bad = /FEHLER|Traceback/.test(out);
+      addToolCard("Ausführen: " + n + " (Python)", !bad, out);
+      if (bad) failures.push({ name: n, error: out });
+    }
+  }
+  return failures;
+}
+
 // ================= Senden / Streaming =================
 const SYSTEM = {
   coding: "Du bist DeepSeek Harness auf einem Android-Tablet – ein freundlicher, geduldiger deutscher Assistent, kein Roboter. " +
@@ -1092,7 +1528,8 @@ const SYSTEM = {
     "- Prüfe den Code selbst und schreibe einen kurzen Satz „Getestet: …“ dazu.\n" +
     "- Frage höchstens EINE kurze Rückfrage, wenn wirklich etwas fehlt – sonst einfach bauen.\n" +
     "- Wenn der Nutzer einen Link will: Die fertige Webseite liegt als build-index.html in der App. Er tippt links bei „Dateien“ auf Build und dann auf „Webseite veröffentlichen“ – die App lädt sie auf GitHub Pages hoch und gibt ihm eine echte Adresse (name.github.io/…). Erkläre das kurz und warm. Sag nie nur „kann ich nicht“.\n" +
-    "- Die App kann Code wirklich ausführen: HTML/JS über ▶ Vorschau/Testen, Python über ▶ Testen. Sage dem Nutzer, wo er das findet.\n\n" +
+    "- Die App kann Code wirklich ausführen: HTML/JS über ▶ Vorschau/Testen, Python über ▶ Testen. Nach deiner Antwort testet die App JS/Python automatisch und zeigt die Werkzeug-Ergebnisse im Chat. Wenn ein Test fehlschlägt, wirst du automatisch um eine Korrektur gebeten – dann gib die vollständige korrigierte Datei erneut aus.\n" +
+    "- Es gibt ein Terminal (Knopf >_ unten) mit Befehlen wie ls, cat, python, node, grep und /-Befehle (/help, /build, /publish, /test). Erwähne das, wenn es passt.\n\n" +
     "Antworte liebevoll und geduldig, auch wenn der Nutzer dasselbe nochmal fragt.",
   general: "Du bist ein hilfreicher, freundlicher Assistent auf einem Android-Tablet. Antworte immer auf Deutsch, " +
     "natürlich und warm wie ein guter Freund – kein Roboter-Ton. Wenn Code nötig ist, gib ihn vollständig " +
@@ -1102,6 +1539,13 @@ $("composer").addEventListener("submit", async e => {
   e.preventDefault();
   const text = $("input").value.trim();
   if ((!text && !pendingFiles.length) || controller) return;
+  if (!window.__autoFixSending) fixRounds = 0; else window.__autoFixSending = false;
+  if (/^\/(help|new|clear|build|publish|files|terminal|shell|term|model|test)(\s|$)/.test(text)) {
+    $("input").value = ""; $("input").style.height = "auto";
+    $("mentionBox").hidden = true;
+    handleSlash(text);
+    return;
+  }
   const [provider, model] = $("model").value.split("|");
   const key = (provider === "openrouter" ? $("orKey") : $("apiKey")).value.trim();
   if (!key) {
@@ -1132,12 +1576,20 @@ $("composer").addEventListener("submit", async e => {
     }
   }
 
+  // @Datei-Erwähnungen aus dem Text in den Inhalt übernehmen
+  const mentioned = [...new Set([...text.matchAll(/@([A-Za-z0-9._\-/]+)/g)].map(x => x[1]).filter(n => files[n]))];
+  mentioned.forEach(n => {
+    if (!textFiles.some(p => p.name === n)) textFiles.push({ name: n, kind: "text", content: files[n].content });
+  });
+
   // Nachricht zusammenbauen
   let fullText = text;
   textFiles.forEach(p => {
     fullText += "\n\n--- Datei: " + p.name + " ---\n```\n" + p.content.slice(0, 20000) + "\n```";
   });
-  const display = [text, ...pendingFiles.map(p => "[Anhang: " + p.name + "]")].filter(Boolean).join("\n");
+  const display = [text,
+    ...pendingFiles.map(p => "[Anhang: " + p.name + "]"),
+    ...mentioned.map(n => "[Anhang: " + n + "]")].filter(Boolean).join("\n");
   const storedContent = fullText + images.map(p => "\n[Anhang: " + p.name + "]").join("");
   const apiContent = images.length
     ? [{ type:"text", text: fullText || "(Bild gesendet)" },
@@ -1201,9 +1653,21 @@ $("composer").addEventListener("submit", async e => {
     if (created.length) {
       systemNote("📁 Erstellt: " + created.join(", ") + " · " + fmtTime(Date.now()) +
         " – links öffnen oder ▶ testen");
-      // Webseite sofort anzeigen, damit man nicht selbst suchen muss
-      const html = created.find(n => /\.html?$/i.test(n));
-      if (html) setTimeout(() => previewFile(html), 400);
+      // Werkzeuge laufen lassen: JS/Python wirklich ausführen und Ergebnis zeigen
+      const failures = await autoTestFiles(created);
+      if (failures.length && $("autoFix").checked && fixRounds < 2) {
+        fixRounds++;
+        const f = failures[0];
+        systemNote("⚙ Automatische Reparatur läuft (Versuch " + fixRounds + ") …");
+        window.__autoFixSending = true;
+        $("input").value = "⚙ Automatischer Test: Die Datei " + f.name + " ist fehlgeschlagen:\n" + f.error.slice(-800) +
+          "\nBitte korrigiere den Code und gib die vollständige, korrigierte Datei " + f.name + " erneut aus.";
+        setTimeout(() => $("composer").requestSubmit(), 700);
+      } else {
+        // Webseite sofort anzeigen, damit man nicht selbst suchen muss
+        const html = created.find(n => /\.html?$/i.test(n));
+        if (html) setTimeout(() => previewFile(html), 400);
+      }
     }
   } catch (err) {
     if (err.name === "AbortError") {

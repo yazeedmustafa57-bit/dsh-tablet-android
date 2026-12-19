@@ -23,8 +23,10 @@ import android.webkit.WebViewClient;
 import android.widget.EditText;
 import android.widget.Toast;
 
+import java.io.ByteArrayOutputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.concurrent.TimeUnit;
 
 /**
  * DeepSeek Harness – Tablet (inoffiziell).
@@ -49,6 +51,42 @@ public class MainActivity extends Activity {
 
     /** Bruecke fuer Downloads und externe Links aus der Web-App. */
     public class AndroidBridge {
+        /** Echte Geräte-Shell (/system/bin/sh, Androids toybox). Timeout 15 s, max. 64 KB Ausgabe. */
+        @JavascriptInterface
+        public String shell(String cmd) {
+            if (cmd == null || cmd.trim().isEmpty()) return "";
+            try {
+                ProcessBuilder pb = new ProcessBuilder("/system/bin/sh", "-c", cmd);
+                pb.redirectErrorStream(true);
+                Process p = pb.start();
+                ByteArrayOutputStream buf = new ByteArrayOutputStream();
+                Thread reader = new Thread(() -> {
+                    try {
+                        byte[] chunk = new byte[4096];
+                        int n;
+                        while ((n = p.getInputStream().read(chunk)) >= 0) {
+                            synchronized (buf) {
+                                if (buf.size() < 65536) buf.write(chunk, 0, Math.min(n, 65536 - buf.size()));
+                            }
+                        }
+                    } catch (Exception ignored) { }
+                });
+                reader.setDaemon(true);
+                reader.start();
+                boolean done = p.waitFor(15, TimeUnit.SECONDS);
+                if (!done) {
+                    p.destroyForcibly();
+                    synchronized (buf) { buf.write("\n[Timeout nach 15 Sekunden]\n".getBytes(StandardCharsets.UTF_8)); }
+                }
+                reader.join(1000);
+                synchronized (buf) {
+                    return new String(buf.toByteArray(), StandardCharsets.UTF_8);
+                }
+            } catch (Exception e) {
+                return "Geräte-Shell nicht verfügbar: " + e.getMessage();
+            }
+        }
+
         @JavascriptInterface
         public void openUrl(String url) {
             try {
