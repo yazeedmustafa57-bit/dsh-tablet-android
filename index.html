@@ -139,6 +139,25 @@
     padding:2px 9px;font-size:12.5px;color:#c3cad4;margin-right:6px}
   .think{font-size:13px;color:var(--faint);margin:0 0 8px;white-space:pre-wrap}
   .think::before{content:"› "}
+  .msgTime{font-size:10.5px;color:var(--faint);margin-top:6px;letter-spacing:.02em}
+  .msg.user .msgTime{text-align:right}
+  .msg.system{align-self:center;font-size:12.5px;color:var(--muted);background:#15171c;
+    border:1px solid var(--line);border-radius:20px;padding:4px 12px}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:100;display:flex;
+    align-items:center;justify-content:center;padding:16px}
+  .modal[hidden]{display:none}
+  .modalCard{background:#14161a;border:1px solid var(--line);border-radius:16px;
+    width:min(720px,100%);max-height:88vh;display:flex;flex-direction:column;
+    box-shadow:0 20px 70px rgba(0,0,0,.6)}
+  .modalHead{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
+  .modalHead b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+  #modalClose{font-size:22px;line-height:1;padding:4px 10px;border-radius:8px;color:var(--muted)}
+  #modalClose:hover{background:var(--hover);color:#fff}
+  #modalBody{overflow:auto;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+  #modalBody textarea{width:100%;min-height:260px;background:#0d1526;color:var(--text);
+    border:1px solid var(--line);border-radius:10px;padding:11px;
+    font:13.5px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace}
+  #modalBody iframe{width:100%;height:420px;border:1px solid var(--line);border-radius:10px;background:#fff}
   .err{background:#241114;border:1px solid #5b2630;color:#f3c2c8;border-radius:12px;
     padding:13px 15px;font-size:14px;line-height:1.55;white-space:pre-wrap}
   a{color:#8ab0ff}
@@ -330,6 +349,13 @@
   </main>
 </div>
 
+<div id="modal" class="modal" hidden>
+  <div class="modalCard">
+    <div class="modalHead"><b id="modalTitle"></b><button id="modalClose" type="button" aria-label="Schließen">×</button></div>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
 <input type="file" id="fileInput" multiple hidden
        accept="image/*,.txt,.md,.csv,.json,.py,.js,.ts,.html,.css,.xml,.yaml,.yml,.sh,.java,.kt,.log">
 
@@ -340,6 +366,10 @@ const LS = { key:"dshTablet.apiKey", orKey:"dshTablet.orKey", model:"dshTablet.m
              mode:"dshTablet.mode", thinking:"dshTablet.thinking", files:"dshTablet.files",
              sessions:"dshTablet.sessions", current:"dshTablet.current" };
 let files = JSON.parse(localStorage.getItem(LS.files) || "{}");
+// Migration: ältere Einträge waren nur Text -> jetzt { content, savedAt }
+let migrated = false;
+Object.keys(files).forEach(n => { if (typeof files[n] === "string") { files[n] = { content: files[n], savedAt: null }; migrated = true; } });
+if (migrated) localStorage.setItem(LS.files, JSON.stringify(files));
 let controller = null;
 const pendingFiles = [];   // angehängte Dateien/Bilder vor dem Senden
 let freeModels = [];       // live geladene OpenRouter-Gratis-Modelle
@@ -400,7 +430,7 @@ function renderSessions(){
   });
 }
 function switchSession(id){
-  if (controller) return;
+  if (controller) { alert("Bitte warte kurz, bis die Antwort fertig ist – oder tippe auf Stopp."); return; }
   saveCurrentChat();
   currentId = id;
   messages = currentSession().messages;  // Nachrichten der geöffneten Session laden
@@ -410,7 +440,7 @@ function switchSession(id){
   closeSidebar();
 }
 function deleteSession(id){
-  if (controller) return;
+  if (controller) { alert("Bitte warte kurz, bis die Antwort fertig ist – oder tippe auf Stopp."); return; }
   const s = sessions.find(x => x.id === id);
   if (!s || !confirm("Session „" + s.title + "“ wirklich löschen?")) return;
   sessions = sessions.filter(x => x.id !== id);
@@ -423,7 +453,7 @@ function deleteSession(id){
   renderSessions();
 }
 function startNewSession(){
-  if (controller) return;
+  if (controller) { alert("Bitte warte kurz, bis die Antwort fertig ist – oder tippe auf Stopp."); return; }
   saveCurrentChat();  // <-- der aktuelle Chat wird GESPEICHERT, nicht gelöscht
   const s = { id:newId(), title:"Neue Session", createdAt:Date.now(), updatedAt:Date.now(), messages:[] };
   sessions.push(s);
@@ -606,7 +636,12 @@ function renderMD(text){
 // ================= Chat-Anzeige =================
 const chat = $("chat"), chatInner = $("chatInner");
 function scrollDown(){ chat.scrollTop = chat.scrollHeight; }
-function addMsg(role, text, display){
+function fmtTime(ts){ return ts ? new Date(ts).toLocaleTimeString("de-DE", {hour:"2-digit", minute:"2-digit"}) + " Uhr" : ""; }
+function fmtDateTime(ts){
+  return ts ? new Date(ts).toLocaleString("de-DE", {day:"2-digit", month:"2-digit", year:"numeric",
+    hour:"2-digit", minute:"2-digit"}) + " Uhr" : "kein Datum";
+}
+function addMsg(role, text, display, at){
   const d = document.createElement("div");
   d.className = "msg " + role;
   let inner;
@@ -619,13 +654,21 @@ function addMsg(role, text, display){
   } else {
     inner = renderMD(text);
   }
-  d.innerHTML = '<div class="role">' + (role === "user" ? "Du" : "DeepSeek") + "</div>" + inner;
+  d.innerHTML = '<div class="role">' + (role === "user" ? "Du" : "DeepSeek") + "</div>" + inner +
+    (at ? '<div class="msgTime">' + fmtTime(at) + "</div>" : "");
   chatInner.appendChild(d); scrollDown(); return d;
+}
+function systemNote(text){
+  const d = document.createElement("div");
+  d.className = "msg system";
+  d.textContent = text;
+  chatInner.appendChild(d); scrollDown();
+  setTimeout(() => d.remove(), 8000);
 }
 function renderChat(){
   [...chatInner.querySelectorAll(".msg,.err")].forEach(el => el.remove());
   $("welcomeMsg").style.display = messages.length ? "none" : "";
-  messages.forEach(m => addMsg(m.role, m.content, m.display));
+  messages.forEach(m => addMsg(m.role, m.content, m.display, m.at));
   scrollDown();
 }
 renderChat();
@@ -654,8 +697,10 @@ function handleCodeAction(btn){
   const lang = (preEl.dataset.lang || "").toLowerCase();
   const name = prompt("Dateiname:", langGuess || defaults[lang] || "code.txt");
   if (!name) return;
-  files[name] = code; persistFiles(); renderFiles();
+  files[name] = { content: code, savedAt: Date.now() };
+  persistFiles(); renderFiles();
   download(name, code);
+  systemNote("✅ Datei gespeichert: " + name + " · " + fmtTime(Date.now()));
   if (window.innerWidth < 900) openSidebar("filesSection");
 }
 function download(name, content){
@@ -684,25 +729,92 @@ function renderFiles(){
     return;
   }
   box.innerHTML = "";
-  names.forEach(n => {
-    const d = document.createElement("div"); d.className = "fileitem";
-    const title = document.createElement("b"); title.textContent = n;
-    const meta = document.createElement("div"); meta.className = "hint";
-    meta.textContent = files[n].length + " Zeichen";
-    const row = document.createElement("div"); row.className = "row";
-    const dl = document.createElement("button"); dl.className = "btn small"; dl.textContent = "Herunterladen";
-    dl.onclick = () => download(n, files[n]);
-    const del = document.createElement("button"); del.className = "btn small"; del.textContent = "Löschen";
-    del.onclick = () => { if (confirm("Datei „" + n + "“ löschen?")) { delete files[n]; persistFiles(); renderFiles(); } };
-    row.append(dl, del); d.append(title, meta, row); box.appendChild(d);
-  });
+  Object.entries(files)
+    .sort((a, b) => (b[1].savedAt || 0) - (a[1].savedAt || 0))
+    .forEach(([n, f]) => {
+      const d = document.createElement("div"); d.className = "fileitem";
+      const title = document.createElement("b"); title.textContent = n;
+      const meta = document.createElement("div"); meta.className = "hint";
+      const kb = (new TextEncoder().encode(f.content).length / 1024).toFixed(1).replace(".", ",") + " KB";
+      meta.textContent = kb + " · " + fmtDateTime(f.savedAt);
+      const row = document.createElement("div"); row.className = "row";
+      const open = document.createElement("button"); open.className = "btn small"; open.textContent = "Öffnen";
+      open.onclick = () => previewFile(n);
+      row.append(open);
+      if (/\.(html?|js)$/i.test(n)) {
+        const test = document.createElement("button"); test.className = "btn small good"; test.textContent = "▶ Testen";
+        test.onclick = () => testFile(n);
+        row.append(test);
+      }
+      const dl = document.createElement("button"); dl.className = "btn small"; dl.textContent = "Herunterladen";
+      dl.onclick = () => download(n, files[n].content);
+      const del = document.createElement("button"); del.className = "btn small"; del.textContent = "Löschen";
+      del.onclick = () => { if (confirm("Datei „" + n + "“ löschen?")) { delete files[n]; persistFiles(); renderFiles(); } };
+      row.append(dl, del); d.append(title, meta, row); box.appendChild(d);
+    });
 }
 $("addFile").onclick = () => {
   const n = $("newFileName").value.trim(), c = $("newFileContent").value;
   if (!n) { alert("Bitte einen Dateinamen geben, z. B. meine-app.py"); return; }
-  files[n] = c; persistFiles(); renderFiles();
+  files[n] = { content: c, savedAt: Date.now() }; persistFiles(); renderFiles();
+  systemNote("✅ Datei gespeichert: " + n + " · " + fmtTime(Date.now()));
   $("newFileName").value = ""; $("newFileContent").value = "";
 };
+
+// ================= Datei-Vorschau & Testen =================
+function openModal(title, build){
+  $("modalTitle").textContent = title;
+  const body = $("modalBody"); body.innerHTML = "";
+  build(body);
+  $("modal").hidden = false;
+}
+$("modalClose").onclick = () => { $("modal").hidden = true; };
+$("modal").addEventListener("click", e => { if (e.target === $("modal")) $("modal").hidden = true; });
+
+function previewFile(n){
+  openModal("📄 " + n, body => {
+    const ta = document.createElement("textarea"); ta.value = files[n].content;
+    const row = document.createElement("div"); row.className = "row";
+    const save = document.createElement("button"); save.className = "btn small primary"; save.textContent = "💾 Speichern";
+    save.onclick = () => {
+      files[n] = { content: ta.value, savedAt: Date.now() };
+      persistFiles(); renderFiles();
+      systemNote("✅ Datei gespeichert: " + n + " · " + fmtTime(Date.now()));
+      $("modal").hidden = true;
+    };
+    const dl = document.createElement("button"); dl.className = "btn small"; dl.textContent = "Herunterladen";
+    dl.onclick = () => download(n, ta.value);
+    row.append(save, dl);
+    body.append(ta, row);
+  });
+}
+
+function testFile(n){
+  const f = files[n];
+  const isHtml = /\.html?$/i.test(n);
+  let srcdoc = f.content;
+  if (!isHtml) {
+    // JavaScript in eine Test-Seite einbetten, die Ausgaben und Fehler anzeigt
+    const code = f.content.replace(/<\/script/gi, "<\\/script");
+    srcdoc = '<!DOCTYPE html><html><head><meta charset="utf-8">' +
+      '<style>body{font:13px ui-monospace,Consolas,monospace;background:#0f1115;color:#dfe4ee;padding:10px;margin:0;white-space:pre-wrap}</style>' +
+      '</head><body><div id="out"></div><script>\n' +
+      'const out=document.getElementById("out");\n' +
+      'const log=(...a)=>{out.textContent+=a.map(x=>{try{return typeof x==="object"?JSON.stringify(x):String(x)}catch(e){return String(x)}}).join(" ")+"\\n"};\n' +
+      'console.log=log;console.warn=(...a)=>log("WARNUNG:",...a);console.error=(...a)=>log("FEHLER:",...a);\n' +
+      'window.onerror=(m,s,l)=>{log("FEHLER:",m,"(Zeile "+l+")");return false};\n' +
+      'try{\n' + code + '\n}catch(e){log("FEHLER:",e.message)}\n' +
+      'log("--- Test beendet ---");\n<\/script></body></html>';
+  }
+  openModal("▶ Test: " + n, body => {
+    const note = document.createElement("div"); note.className = "hint";
+    note.textContent = "Läuft in einer sicheren Sandbox auf deinem Tablet – es werden keine Dateien oder Konten verändert.";
+    const iframe = document.createElement("iframe");
+    iframe.setAttribute("sandbox", "allow-scripts allow-modals");
+    iframe.srcdoc = srcdoc;
+    body.append(note, iframe);
+  });
+}
 renderFiles();
 
 // ================= Senden / Streaming =================
@@ -710,7 +822,8 @@ const SYSTEM = {
   coding: "Du bist DeepSeek Harness auf einem Android-Tablet. Antworte immer auf Deutsch, freundlich und einfach erklärt. " +
     "Wenn der Nutzer ein Programm/eine Datei will: gib den VOLLSTÄNDIGEN, sofort lauffähigen Code in einem ```block. " +
     "Erste Zeile im Code als Kommentar mit Dateiname, z. B. // datei: webseite.html oder # datei: programm.py. " +
-    "Danach kurz erklären: was die Datei macht und wie man sie auf dem Tablet öffnet/ausführt. Keine Platzhalter wie „...restlicher Code“.",
+    "Danach kurz erklären: was die Datei macht und wie man sie auf dem Tablet öffnet/ausführt. Keine Platzhalter wie „...restlicher Code“. " +
+    "Prüfe deinen Code zum Schluss selbst (Logik durchgehen oder kleinen Testfall nennen) und schreibe in einem Satz „Getestet: …“, was du geprüft hast.",
   general: "Du bist ein hilfreicher Assistent auf einem Android-Tablet. Antworte immer auf Deutsch, klar und strukturiert. " +
     "Wenn Code nötig ist, gib ihn vollständig in einem ```block mit Dateiname als erste Kommentarzeile."
 };
@@ -762,9 +875,9 @@ $("composer").addEventListener("submit", async e => {
 
   $("input").value = ""; $("input").style.height = "auto";
   pendingFiles.length = 0; renderAttachments();
-  const userMsg = { role:"user", content: storedContent, display };
+  const userMsg = { role:"user", content: storedContent, display, at: Date.now() };
   messages.push(userMsg);
-  addMsg("user", storedContent, display);
+  addMsg("user", storedContent, display, userMsg.at);
   saveCurrentChat(); renderSessions();
 
   const bubble = addMsg("assistant", "");
@@ -811,12 +924,12 @@ $("composer").addEventListener("submit", async e => {
     }
     if (!answer) answer = "(Keine Antwort erhalten – erneut senden oder ein anderes Modell wählen.)";
     textEl.innerHTML = renderMD(answer);
-    messages.push({ role:"assistant", content:answer });
+    messages.push({ role:"assistant", content:answer, at: Date.now() });
     saveCurrentChat(); renderSessions();
   } catch (err) {
     if (err.name === "AbortError") {
       textEl.innerHTML = renderMD(answer || "(Abgebrochen.)");
-      if (answer) { messages.push({ role:"assistant", content:answer }); saveCurrentChat(); renderSessions(); }
+      if (answer) { messages.push({ role:"assistant", content:answer, at: Date.now() }); saveCurrentChat(); renderSessions(); }
     } else {
       console.error(err);
       showError("Verbindung fehlgeschlagen: " + err.message +
@@ -825,6 +938,8 @@ $("composer").addEventListener("submit", async e => {
           : "\n\nPrüfen: Internet an? DeepSeek-Key richtig? Guthaben auf platform.deepseek.com vorhanden?"));
     }
   } finally {
+    if (answer && !bubble.querySelector(".msgTime"))
+      bubble.insertAdjacentHTML("beforeend", '<div class="msgTime">' + fmtTime(Date.now()) + "</div>");
     controller = null; setSending(false); scrollDown();
   }
 });
