@@ -1159,8 +1159,15 @@ function autoCreateFiles(answer){
   const defaults = { html:"webseite.html", htm:"webseite.html", py:"programm.py", python:"programm.py",
                      js:"programm.js", javascript:"programm.js", ts:"programm.ts", css:"style.css",
                      json:"daten.json", java:"Main.java", kt:"Main.kt", sql:"abfrage.sql" };
-  const saveOne = (name, code) => { files[name] = { content: code, savedAt: Date.now() }; created.push(name); };
-  const re = /```(\w*)\n([\s\S]*?)```/g; let m;
+  const saveOne = (name, code) => {
+    // Name mit Plus am Ende (z. B. index.html+) = Fortsetzung: an die Datei anhängen statt neu schreiben
+    let append = false;
+    if (name.endsWith("+")) { append = true; name = name.slice(0, -1); }
+    const prev = append && files[name] ? files[name].content : "";
+    files[name] = { content: prev ? prev + "\n" + code : code, savedAt: Date.now() };
+    created.push(name);
+  };
+  const re = /```(\w*)\n([\s\S]*?)(?:```|$)/g; let m;
   while ((m = re.exec(answer))) {
     const lang = (m[1] || "").toLowerCase();
     const code = m[2].replace(/\n$/, "");
@@ -1905,6 +1912,29 @@ function renderStepsCard(steps){
 }
 
 // ================= Senden / Streaming =================
+// ================= Fortsetzung & Verlauf schützen =================
+let lastCreated = [];
+function isContinuation(text){
+  const t = text.trim().toLowerCase();
+  return /^(weiter|mach weiter|bitte weiter|continue|fortfahren|fortsetzen|und dann|danach weiter)\b/.test(t) || t.includes("mach weiter");
+}
+function buildApiMessages(){
+  const mapped = messages.map(m => ({ role: m.role, content: m.content }));
+  const kept = []; let total = 0;
+  for (let i = mapped.length - 1; i >= 0; i--) {
+    const len = JSON.stringify(mapped[i]).length;
+    if (kept.length && total + len > 120000) break;
+    kept.unshift(mapped[i]); total += len;
+  }
+  return kept;
+}
+function lastAssistantFileName(){
+  if (lastCreated.length) return lastCreated[0];
+  const last = [...messages].reverse().find(m => m.role === "assistant");
+  const mm = last && last.content.match(/datei:\s*([^\s*<>+]+)/i);
+  return mm ? mm[1] : null;
+}
+
 const SYSTEM = {
   coding: "Du bist DeepSeek Harness auf einem Android-Tablet – ein freundlicher, geduldiger deutscher Assistent, kein Roboter. " +
     "Sprich natürlich auf Deutsch wie ein hilfsbereiter Mensch: kurze Sätze, warm und verständlich, ohne Floskeln. " +
@@ -1918,6 +1948,7 @@ const SYSTEM = {
     "- Prüfe den Code selbst und schreibe einen kurzen Satz „Getestet: …“ dazu.\n" +
     "- Frage höchstens EINE kurze Rückfrage, wenn wirklich etwas fehlt – sonst einfach bauen.\n" +
     "- Wenn der Nutzer einen Link will: Die fertige Webseite liegt als build-index.html in der App. Er tippt links bei „Dateien“ auf Build und dann auf „Webseite veröffentlichen“ – die App lädt sie auf GitHub Pages hoch und gibt ihm eine echte Adresse (name.github.io/…). Erkläre das kurz und warm. Sag nie nur „kann ich nicht“.\n" +
+    "- Wenn der Nutzer **„weiter“** sagt, weil eine Antwort zu lang war und abgeschnitten wurde: Setze GENAU an der Abbruchstelle fort und wiederhole NICHTS. Bei einer begonnenen Datei gib nur den fehlenden Rest in einem Code-Block aus, erste Zeile ist der Kommentar `datei: DATEINAME+` (Name mit Plus am Ende) – die App hängt ihn an die Datei an. Halte Antworten kompakt, lieber mehrere kleine Dateien als eine riesige.\n" +
     "- Die App kann Code wirklich ausführen: HTML/JS über ▶ Vorschau/Testen, Python über ▶ Testen. Nach deiner Antwort testet die App JS/Python automatisch und zeigt die Werkzeug-Ergebnisse im Chat. Wenn ein Test fehlschlägt, wirst du automatisch um eine Korrektur gebeten – dann gib die vollständige korrigierte Datei erneut aus.\n" +
     "- Fragt der Nutzer nach GitHub, seinem Repo oder seinem Gerät/Tablet, prüft die App automatisch (Werkzeug-Karten im Chat) und schickt dir echte Daten mit [Automatische GitHub-/Geräte-Prüfung]. Nutze diese Daten, erfinde nichts über Konto oder Gerät.\n" +
     "- Es gibt ein Terminal (Knopf >_ unten) mit Befehlen wie ls, cat, python, node, grep und /-Befehle (/help, /build, /publish, /test). Erwähne das, wenn es passt.\n\n" +
@@ -2012,6 +2043,16 @@ $("composer").addEventListener("submit", async e => {
     if (typeof apiContent === "string") apiContent += autoContext;
     else if (Array.isArray(apiContent) && apiContent[0]) apiContent[0].text += autoContext;
   }
+  // „Weiter“ erkennen: dem Modell klar sagen, dass es fortsetzen statt neu anfangen soll
+  if (isContinuation(text)) {
+    const lastName = lastAssistantFileName();
+    const instr = "\n\n[Der Nutzer sagt WEITER – wichtig: Setze die letzte Antwort GENAU an der Abbruchstelle fort. Wiederhole NICHTS vom Anfang. " +
+      (lastName
+        ? "Die unvollständige Datei heißt: " + lastName + ". Wenn du sie fortsetzt, gib NUR den fehlenden Rest in einem Code-Block aus, erste Zeile: datei: " + lastName + "+ (Name mit Plus) – die App hängt den Rest an die Datei an."
+        : "Gib nur den fehlenden Rest aus.") + "]";
+    if (typeof apiContent === "string") apiContent += instr;
+    else if (Array.isArray(apiContent) && apiContent[0]) apiContent[0].text += instr;
+  }
 
   beginTurnSteps();
   let writeStarted = false, stepThinkDone = false;
@@ -2026,10 +2067,11 @@ $("composer").addEventListener("submit", async e => {
     const url = provider === "openrouter"
       ? "https://openrouter.ai/api/v1/chat/completions"
       : "https://api.deepseek.com/chat/completions";
-    const apiMessages = messages.map(m => ({ role:m.role, content:m.content }));
+    const apiMessages = buildApiMessages();
     apiMessages[apiMessages.length - 1] = { role:"user", content: apiContent };
     const body = { model, stream:true, messages:[{ role:"system", content: SYSTEM[$("mode").value] }, ...apiMessages] };
     if (provider === "deepseek") body.thinking = { type: $("thinking").value };
+    body.max_tokens = provider === "deepseek" ? 32768 : 8192;
     const res = await fetch(url, {
       method:"POST", signal: controller.signal,
       headers:{ "Content-Type":"application/json", "Authorization":"Bearer " + key },
@@ -2067,6 +2109,7 @@ $("composer").addEventListener("submit", async e => {
     messages.push({ role:"assistant", content:answer, at: Date.now() });
     saveCurrentChat(); renderSessions();
     const created = autoCreateFiles(answer);
+    lastCreated = created;
     if (created.length) {
       systemNote("📁 Erstellt: " + created.join(", ") + " · " + fmtTime(Date.now()) +
         " – links öffnen oder ▶ testen");
@@ -2103,10 +2146,14 @@ $("composer").addEventListener("submit", async e => {
     } else {
       console.error(err);
       finishTurnSteps(false);
-      showError("Verbindung fehlgeschlagen: " + err.message +
-        (provider === "openrouter"
-          ? "\n\nPrüfen: Internet an? Key richtig (openrouter.ai/keys)? Gratis-Limit erreicht (ca. 50 Anfragen/Tag)? Anderes Gratis-Modell wählen."
-          : "\n\nPrüfen: Internet an? DeepSeek-Key richtig? Guthaben auf platform.deepseek.com vorhanden?"));
+      const limitHint = /HTTP 429/.test(err.message)
+        ? "\n\n⏳ Limit erreicht (Gratis-Modelle: ca. 50 Anfragen pro Tag, 20 pro Minute). Ein paar Minuten warten oder ein anderes Gratis-Modell wählen – deine Dateien und Sessions bleiben gespeichert, nichts geht verloren."
+        : /HTTP 402/.test(err.message)
+          ? "\n\n💳 DeepSeek-Guthaben ist leer (402). Für kostenlos: OpenRouter-Gratis-Modell wählen oder den Free Chat nutzen."
+          : (provider === "openrouter"
+            ? "\n\nPrüfen: Internet an? Key richtig (openrouter.ai/keys)? Anderes Gratis-Modell wählen."
+            : "\n\nPrüfen: Internet an? DeepSeek-Key richtig? Guthaben auf platform.deepseek.com vorhanden?");
+      showError("Verbindung fehlgeschlagen: " + err.message + limitHint);
     }
   } finally {
     if (answer && !bubble.querySelector(".msgTime"))
