@@ -1026,10 +1026,10 @@ async function publishWeb(){
   localStorage.setItem("dshTablet.ghRepo", repoName);
   if (!token) {
     showError("Fürs Veröffentlichen: oben in „Webseite veröffentlichen“ deinen GitHub-Token eintragen (Knopf „Token erstellen“, Haken bei repo), dann Speichern.");
-    openSidebar("publishSection"); return;
+    openSidebar("publishSection"); return null;
   }
   const html = buildHtml();
-  if (!html) { alert("Keine HTML-Datei gefunden.\nLass dir zuerst eine Webseite erstellen (z. B. index.html) – dann bündelt der Build alles."); return; }
+  if (!html) { alert("Keine HTML-Datei gefunden.\nLass dir zuerst eine Webseite erstellen (z. B. index.html) – dann bündelt der Build alles."); return null; }
   files["build-index.html"] = { content: html, savedAt: Date.now() };
   persistFiles(); renderFiles();
   systemNote("🔨 Build fertig · " + fmtTime(Date.now()));
@@ -1060,6 +1060,7 @@ async function publishWeb(){
     a.className = "btn"; a.textContent = "🌐 Meine Webseite öffnen"; a.style.marginTop = "8px";
     a.onclick = ev => { ev.preventDefault(); openExternal(pageUrl); };
     chatInner.appendChild(a); scrollDown();
+    return pageUrl;
   } catch (e) {
     console.error(e);
     showError("Veröffentlichen fehlgeschlagen: " + e.message +
@@ -1375,8 +1376,23 @@ async function maybeAutoPublish(created){
     systemNote("💡 Fast fertig: Für den automatischen Link einmal den GitHub-Token links eintragen (Veröffentlichen-Bereich) – danach geht alles von allein.");
     return false;
   }
-  await publishWeb();
-  return true;
+  return await publishWeb(); // echte Seiten-Adresse oder null
+}
+// Abschluss-Bericht wie beim Agenten: was erstellt, getestet, gebaut und veroeffentlicht wurde
+function appendSummary(bubbleEl, created, failures, pageUrl){
+  const last = [...messages].reverse().find(m => m.role === "assistant");
+  if (!last) return;
+  const lines = ["\n\n---\n**Zusammenfassung**", "- Erstellt: " + created.join(", ")];
+  lines.push("- Getestet: " + (failures.length
+    ? "Fehler in " + failures[0].name + " gefunden (siehe Werkzeug-Karte oben)"
+    : "alle Tests bestanden ✓"));
+  if (created.some(n => /\.html?$/i.test(n)))
+    lines.push("- Gebaut: build-index.html ✓ (oben Vorschau öffnen oder links ▶ testen)");
+  if (pageUrl) lines.push("- Veröffentlicht: 🌐 " + pageUrl);
+  last.content += lines.join("\n");
+  saveCurrentChat();
+  const tEl = bubbleEl && bubbleEl.querySelector(".text");
+  if (tEl) tEl.innerHTML = renderMD(last.content);
 }
 let shellCwd = localStorage.getItem("dshTablet.shellCwd") || "";
 function splitShell(line){
@@ -2073,6 +2089,7 @@ $("composer").addEventListener("submit", async e => {
         const published = await maybeAutoPublish(created);
         const html = created.find(n => /\.html?$/i.test(n));
         if (!published && html) setTimeout(() => previewFile(html), 400);
+        appendSummary(bubble, created, failures, published || null);
         finishTurnSteps(failures.length === 0);
       }
     } else {
