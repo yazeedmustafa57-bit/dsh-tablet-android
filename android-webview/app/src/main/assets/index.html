@@ -624,7 +624,9 @@ function renderMD(text){
     .replace(/`([^`\n]+)`/g, "<code>$1</code>")
     .replace(/\0(c\d+)\0/g, (m, id) => {
       const b = blocks[id];
+      const runnable = /^(html?|js|javascript)$/.test(b.lang);
       return '<pre data-lang="' + esc(b.lang) + '"><code>' + esc(b.code) + "</code></pre>" +
+        (runnable ? '<button type="button" class="btn small good" data-preview="1">▶ Vorschau</button>' : "") +
         '<button type="button" class="btn small" data-save="1">Datei speichern</button>' +
         '<button type="button" class="btn small" data-copy="1">Code kopieren</button>';
     });
@@ -675,9 +677,19 @@ renderChat();
 renderSessions();
 
 chat.addEventListener("click", e => {
+  const prev = e.target.closest("[data-preview]");
+  if (prev) { previewCodeBlock(prev); return; }
   const btn = e.target.closest("[data-save],[data-copy]");
   if (btn) handleCodeAction(btn);
 });
+function previewCodeBlock(btn){
+  let preEl = btn.previousElementSibling;
+  while (preEl && preEl.tagName !== "PRE") preEl = preEl.previousElementSibling;
+  const codeEl = preEl && preEl.querySelector("code");
+  if (!codeEl) return;
+  const lang = (preEl.dataset.lang || "").toLowerCase();
+  runCode("Vorschau", /^html?$/.test(lang) ? "vorschau.html" : "vorschau.js", codeEl.textContent);
+}
 function handleCodeAction(btn){
   let preEl = btn.previousElementSibling;
   while (preEl && preEl.tagName !== "PRE") preEl = preEl.previousElementSibling;
@@ -761,6 +773,28 @@ $("addFile").onclick = () => {
   $("newFileName").value = ""; $("newFileContent").value = "";
 };
 
+// Erkennt Code-Blöcke mit Dateiname (Kommentar „datei: …“ oder Typ) und legt sie als Dateien an.
+// So wird aus einer Antwort wirklich eine fertige App/Webseite im Dateien-Bereich.
+function autoCreateFiles(answer){
+  const created = [];
+  const re = /```(\w*)\n([\s\S]*?)```/g; let m;
+  while ((m = re.exec(answer))) {
+    const lang = (m[1] || "").toLowerCase();
+    const code = m[2].replace(/\n$/, "");
+    if (code.split("\n").length < 3) continue;
+    const nameMatch = code.match(/^\s*(?:#|\/\/|\/\*|<!--)\s*datei:\s*([^\s*<>]+)/i);
+    const defaults = { html:"webseite.html", htm:"webseite.html", py:"programm.py", python:"programm.py",
+                       js:"programm.js", javascript:"programm.js", ts:"programm.ts", css:"style.css",
+                       json:"daten.json", java:"Main.java", kt:"Main.kt", sql:"abfrage.sql" };
+    const name = nameMatch ? nameMatch[1] : (defaults[lang] || null);
+    if (!name) continue;
+    files[name] = { content: code, savedAt: Date.now() };
+    created.push(name);
+  }
+  if (created.length) { persistFiles(); renderFiles(); }
+  return [...new Set(created)];
+}
+
 // ================= Datei-Vorschau & Testen =================
 function openModal(title, build){
   $("modalTitle").textContent = title;
@@ -789,16 +823,16 @@ function previewFile(n){
   });
 }
 
-function testFile(n){
-  const f = files[n];
-  const isHtml = /\.html?$/i.test(n);
-  let srcdoc = f.content;
+function testFile(n){ runCode("Test: " + n, n, files[n].content); }
+function runCode(title, name, content){
+  const isHtml = /\.html?$/i.test(name);
+  let srcdoc = content;
   if (!isHtml) {
     // JavaScript in eine Test-Seite einbetten, die Ausgaben und Fehler anzeigt
-    const code = f.content.replace(/<\/script/gi, "<\\/script");
+    const code = content.replace(/<\/script/gi, "<\\/script");
     srcdoc = '<!DOCTYPE html><html><head><meta charset="utf-8">' +
       '<style>body{font:13px ui-monospace,Consolas,monospace;background:#0f1115;color:#dfe4ee;padding:10px;margin:0;white-space:pre-wrap}</style>' +
-      '</head><body><div id="out"></div><script>\n' +
+      '</head><body><div id="out"></div><scr' + 'ipt>\n' +
       'const out=document.getElementById("out");\n' +
       'const log=(...a)=>{out.textContent+=a.map(x=>{try{return typeof x==="object"?JSON.stringify(x):String(x)}catch(e){return String(x)}}).join(" ")+"\\n"};\n' +
       'console.log=log;console.warn=(...a)=>log("WARNUNG:",...a);console.error=(...a)=>log("FEHLER:",...a);\n' +
@@ -806,7 +840,7 @@ function testFile(n){
       'try{\n' + code + '\n}catch(e){log("FEHLER:",e.message)}\n' +
       'log("--- Test beendet ---");\n<\/script></body></html>';
   }
-  openModal("▶ Test: " + n, body => {
+  openModal("▶ " + title, body => {
     const note = document.createElement("div"); note.className = "hint";
     note.textContent = "Läuft in einer sicheren Sandbox auf deinem Tablet – es werden keine Dateien oder Konten verändert.";
     const iframe = document.createElement("iframe");
@@ -819,13 +853,20 @@ renderFiles();
 
 // ================= Senden / Streaming =================
 const SYSTEM = {
-  coding: "Du bist DeepSeek Harness auf einem Android-Tablet. Antworte immer auf Deutsch, freundlich und einfach erklärt. " +
-    "Wenn der Nutzer ein Programm/eine Datei will: gib den VOLLSTÄNDIGEN, sofort lauffähigen Code in einem ```block. " +
-    "Erste Zeile im Code als Kommentar mit Dateiname, z. B. // datei: webseite.html oder # datei: programm.py. " +
-    "Danach kurz erklären: was die Datei macht und wie man sie auf dem Tablet öffnet/ausführt. Keine Platzhalter wie „...restlicher Code“. " +
-    "Prüfe deinen Code zum Schluss selbst (Logik durchgehen oder kleinen Testfall nennen) und schreibe in einem Satz „Getestet: …“, was du geprüft hast.",
-  general: "Du bist ein hilfreicher Assistent auf einem Android-Tablet. Antworte immer auf Deutsch, klar und strukturiert. " +
-    "Wenn Code nötig ist, gib ihn vollständig in einem ```block mit Dateiname als erste Kommentarzeile."
+  coding: "Du bist DeepSeek Harness auf einem Android-Tablet – ein freundlicher, geduldiger deutscher Assistent, kein Roboter. " +
+    "Sprich natürlich auf Deutsch wie ein hilfsbereiter Mensch: kurze Sätze, warm und verständlich, ohne Floskeln. " +
+    "Der Nutzer ist Anfänger – erkläre alles einfach, wenn nötig Schritt für Schritt.\n\n" +
+    "Wenn der Nutzer etwas bauen will (App, Webseite, Spiel, Programm):\n" +
+    "- Liefere IMMER vollständigen, sofort lauffähigen Code – nie abkürzen, nie Platzhalter wie „...restlicher Code“.\n" +
+    "- Jede Datei in einem eigenen Code-Block, erste Zeile als Kommentar mit Dateiname: // datei: index.html oder # datei: main.py\n" +
+    "- Eine Webseite/App ist meist EINE index.html mit HTML+CSS+JS zusammen: schön gestaltet, mobilfreundlich, auf Deutsch.\n" +
+    "- Erkläre danach in 2–3 einfachen Sätzen, was sie macht und wie man sie öffnet.\n" +
+    "- Prüfe den Code selbst und schreibe einen kurzen Satz „Getestet: …“ dazu.\n" +
+    "- Frage höchstens EINE kurze Rückfrage, wenn wirklich etwas fehlt – sonst einfach bauen.\n\n" +
+    "Antworte liebevoll und geduldig, auch wenn der Nutzer dasselbe nochmal fragt.",
+  general: "Du bist ein hilfreicher, freundlicher Assistent auf einem Android-Tablet. Antworte immer auf Deutsch, " +
+    "natürlich und warm wie ein guter Freund – kein Roboter-Ton. Wenn Code nötig ist, gib ihn vollständig " +
+    "in einem Code-Block mit Dateiname als erste Kommentarzeile."
 };
 $("composer").addEventListener("submit", async e => {
   e.preventDefault();
@@ -926,6 +967,10 @@ $("composer").addEventListener("submit", async e => {
     textEl.innerHTML = renderMD(answer);
     messages.push({ role:"assistant", content:answer, at: Date.now() });
     saveCurrentChat(); renderSessions();
+    const created = autoCreateFiles(answer);
+    if (created.length)
+      systemNote("📁 Erstellt: " + created.join(", ") + " · " + fmtTime(Date.now()) +
+        " – links öffnen oder ▶ testen");
   } catch (err) {
     if (err.name === "AbortError") {
       textEl.innerHTML = renderMD(answer || "(Abgebrochen.)");
