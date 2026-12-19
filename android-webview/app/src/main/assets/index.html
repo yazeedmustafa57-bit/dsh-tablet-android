@@ -239,6 +239,19 @@
     font:14px ui-monospace,SFMono-Regular,Consolas,monospace;padding:8px 2px;min-height:38px}
   .checkRow{display:flex;align-items:center;gap:9px;margin-top:10px;font-size:13.5px;color:#c9d2df}
   .checkRow input{width:19px;height:19px;accent-color:var(--accent);flex:0 0 auto}
+  #jumpBtn{align-self:center;margin:2px 0 8px;background:#23262e;border:1px solid #3a3f4a;color:#e8ecf3;
+    border-radius:20px;padding:7px 16px;font-size:13px;min-height:36px;box-shadow:0 6px 20px rgba(0,0,0,.45);z-index:5}
+  #jumpBtn[hidden]{display:none}
+  .stepCard{border:1px solid var(--line);background:#101216;border-radius:13px;padding:11px 15px 9px}
+  .stepCard .stepHead{font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--faint);margin-bottom:7px}
+  .stepCard ol{margin:0;padding-left:4px;list-style:none}
+  .stepCard li{color:#b7bfcc;font-size:13.5px;line-height:1.55;padding:2px 0;display:flex;gap:9px;align-items:baseline}
+  .stepCard li.ok{color:#9fb4a8}
+  .stepCard li.bad{color:#f0a3ab}
+  .stepCard li .spin{position:relative;top:2px}
+  .spin{display:inline-block;width:12px;height:12px;border:2px solid #333842;border-top-color:var(--accent);
+    border-radius:50%;animation:rot .7s linear infinite;flex:0 0 auto}
+  @keyframes rot{to{transform:rotate(360deg)}}
 </style>
 </head>
 <body>
@@ -373,6 +386,7 @@
         Du kannst mir auch <b>Fotos und Dateien</b> schicken (📎 / + unten). Deine Chats bleiben als Sessions gespeichert – „New Session“ löscht nichts.</div>
       </div>
     </div></div>
+    <button id="jumpBtn" type="button" hidden>↓ Neue Antworten</button>
 
     <div class="composerWrap"><div class="composerInner">
       <div id="mentionBox" hidden></div>
@@ -719,7 +733,14 @@ function renderMD(text){
 
 // ================= Chat-Anzeige =================
 const chat = $("chat"), chatInner = $("chatInner");
-function scrollDown(){ chat.scrollTop = chat.scrollHeight; }
+let stickBottom = true;
+function isNearBottom(){ return chat.scrollHeight - chat.scrollTop - chat.clientHeight < 140; }
+function scrollDown(){ if (stickBottom) chat.scrollTop = chat.scrollHeight; }
+chat.addEventListener("scroll", () => {
+  stickBottom = isNearBottom();
+  $("jumpBtn").hidden = stickBottom;
+}, { passive: true });
+$("jumpBtn").onclick = () => { stickBottom = true; scrollDown(); $("jumpBtn").hidden = true; };
 function fmtTime(ts){ return ts ? new Date(ts).toLocaleTimeString("de-DE", {hour:"2-digit", minute:"2-digit"}) + " Uhr" : ""; }
 function fmtDateTime(ts){
   return ts ? new Date(ts).toLocaleString("de-DE", {day:"2-digit", month:"2-digit", year:"numeric",
@@ -747,10 +768,9 @@ function systemNote(text){
   d.className = "msg system";
   d.textContent = text;
   chatInner.appendChild(d); scrollDown();
-  setTimeout(() => d.remove(), 8000);
 }
 function renderChat(){
-  [...chatInner.querySelectorAll(".msg,.err")].forEach(el => el.remove());
+  [...chatInner.querySelectorAll(".msg,.err,.toolCard,.stepCard")].forEach(el => el.remove());
   $("welcomeMsg").style.display = messages.length ? "none" : "";
   messages.forEach(m => addMsg(m.role, m.content, m.display, m.at));
   scrollDown();
@@ -1607,6 +1627,44 @@ async function autoTestFiles(created){
   return failures;
 }
 
+// ================= Arbeits-Schritte (sichtbar, Schritt für Schritt) =================
+let turnSteps = null;
+function beginSteps(){
+  const d = document.createElement("div");
+  d.className = "stepCard";
+  d.innerHTML = '<div class="stepHead">Arbeits-Schritte</div><ol></ol>';
+  chatInner.appendChild(d);
+  turnSteps = { list: d.querySelector("ol"), start: Date.now() };
+  if (stickBottom) scrollDown();
+  return d;
+}
+function addStep(label, state){
+  if (!turnSteps) return null;
+  const li = document.createElement("li");
+  if (state === "run") li.innerHTML = '<span class="spin"></span><span></span>';
+  else li.textContent = (state === "bad" ? "✗ " : "✓ ") + label;
+  if (state === "run") li.lastElementChild.textContent = label;
+  if (state) li.className = state;
+  turnSteps.list.appendChild(li);
+  if (stickBottom) scrollDown();
+  return li;
+}
+function markStep(li, label, bad){
+  if (!li) return;
+  li.className = bad ? "bad" : "ok";
+  li.textContent = (bad ? "✗ " : "✓ ") + label;
+}
+function finishSteps(ok){
+  if (!turnSteps) return;
+  const li = document.createElement("li");
+  li.className = ok ? "ok" : "bad";
+  li.textContent = (ok ? "✓ Fertig" : "✗ Fehler") + " in " +
+    Math.max(1, Math.round((Date.now() - turnSteps.start) / 1000)) + "s";
+  turnSteps.list.appendChild(li);
+  turnSteps = null;
+  if (stickBottom) scrollDown();
+}
+
 // ================= Senden / Streaming =================
 const SYSTEM = {
   coding: "Du bist DeepSeek Harness auf einem Android-Tablet – ein freundlicher, geduldiger deutscher Assistent, kein Roboter. " +
@@ -1696,6 +1754,10 @@ $("composer").addEventListener("submit", async e => {
   addMsg("user", storedContent, display, userMsg.at);
   saveCurrentChat(); renderSessions();
 
+  beginSteps();
+  const thinkStep = addStep("Denkt nach …", "run");
+  let writeStep = null, stepThinkDone = false, stepWriteDone = false;
+
   const bubble = addMsg("assistant", "");
   bubble.innerHTML = '<div class="role">DeepSeek</div><div class="think" hidden></div><div class="text">Denke nach …</div>';
   const textEl = bubble.querySelector(".text"), thinkEl = bubble.querySelector(".think");
@@ -1732,10 +1794,22 @@ $("composer").addEventListener("submit", async e => {
         const d = j.choices?.[0]?.delta || {};
         const think = d.reasoning_content || d.reasoning;
         if (think) {
+          if (!stepThinkDone) {
+            stepThinkDone = true;
+            markStep(thinkStep, "Nachdenken");
+            writeStep = addStep("Schreibt die Antwort …", "run");
+          }
           reasoning += think;
           thinkEl.hidden = false; thinkEl.textContent = reasoning;
         }
-        if (d.content) { answer += d.content; textEl.innerHTML = renderMD(answer); scrollDown(); }
+        if (d.content) {
+          if (!stepWriteDone) {
+            stepWriteDone = true;
+            if (!stepThinkDone) { stepThinkDone = true; markStep(thinkStep, "Nachdenken"); }
+            if (writeStep) markStep(writeStep, "Antwort geschrieben");
+          }
+          answer += d.content; textEl.innerHTML = renderMD(answer); scrollDown();
+        }
       }
     }
     if (!answer) answer = "(Keine Antwort erhalten – erneut senden oder ein anderes Modell wählen.)";
@@ -1746,9 +1820,13 @@ $("composer").addEventListener("submit", async e => {
     if (created.length) {
       systemNote("📁 Erstellt: " + created.join(", ") + " · " + fmtTime(Date.now()) +
         " – links öffnen oder ▶ testen");
+      addStep("Dateien erstellt: " + created.join(", "), "ok");
       // Werkzeuge laufen lassen: JS/Python wirklich ausführen und Ergebnis zeigen
+      const runStep = addStep("Führt Code aus …", "run");
       const failures = await autoTestFiles(created);
+      markStep(runStep, failures.length ? "Code ausgeführt (Fehler gefunden)" : "Code ausgeführt – alles ok", failures.length > 0);
       if (failures.length && $("autoFix").checked && fixRounds < 2) {
+        finishSteps(false);
         fixRounds++;
         const f = failures[0];
         systemNote("⚙ Automatische Reparatur läuft (Versuch " + fixRounds + ") …");
@@ -1761,14 +1839,19 @@ $("composer").addEventListener("submit", async e => {
         const published = await maybeAutoPublish(created);
         const html = created.find(n => /\.html?$/i.test(n));
         if (!published && html) setTimeout(() => previewFile(html), 400);
+        finishSteps(failures.length === 0);
       }
+    } else {
+      finishSteps(true);
     }
   } catch (err) {
     if (err.name === "AbortError") {
+      finishSteps(false);
       textEl.innerHTML = renderMD(answer || "(Abgebrochen.)");
       if (answer) { messages.push({ role:"assistant", content:answer, at: Date.now() }); saveCurrentChat(); renderSessions(); }
     } else {
       console.error(err);
+      finishSteps(false);
       showError("Verbindung fehlgeschlagen: " + err.message +
         (provider === "openrouter"
           ? "\n\nPrüfen: Internet an? Key richtig (openrouter.ai/keys)? Gratis-Limit erreicht (ca. 50 Anfragen/Tag)? Anderes Gratis-Modell wählen."
