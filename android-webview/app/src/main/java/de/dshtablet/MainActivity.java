@@ -5,10 +5,14 @@ import android.app.AlertDialog;
 import android.app.DownloadManager;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.net.Uri;
+import android.os.BatteryManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
+import android.os.StatFs;
 import android.util.Base64;
 import android.view.Menu;
 import android.view.MenuItem;
@@ -26,7 +30,11 @@ import android.widget.Toast;
 import java.io.ByteArrayOutputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.Locale;
+import java.util.TimeZone;
 import java.util.concurrent.TimeUnit;
+
+import org.json.JSONObject;
 
 /**
  * DeepSeek Harness – Tablet (inoffiziell).
@@ -84,6 +92,46 @@ public class MainActivity extends Activity {
                 }
             } catch (Exception e) {
                 return "Geräte-Shell nicht verfügbar: " + e.getMessage();
+            }
+        }
+
+        /** Echte Geräte-Infos als JSON (Modell, Android-Version, Akku, Speicher, Bildschirm). */
+        @JavascriptInterface
+        public String deviceInfo() {
+            try {
+                JSONObject o = new JSONObject();
+                o.put("marke", Build.MANUFACTURER);
+                o.put("modell", Build.MODEL);
+                o.put("android", Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")");
+                o.put("geraet", Build.DEVICE);
+                o.put("sprache", Locale.getDefault().toString());
+                o.put("zeitzone", TimeZone.getDefault().getID());
+                try {
+                    Intent batt = getApplicationContext()
+                            .registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+                    if (batt != null) {
+                        int level = batt.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
+                        int scale = batt.getIntExtra(BatteryManager.EXTRA_SCALE, 100);
+                        int status = batt.getIntExtra(BatteryManager.EXTRA_STATUS, -1);
+                        o.put("akkuProzent", scale > 0 ? (level * 100 / scale) : -1);
+                        o.put("akkuLaedt", status == BatteryManager.BATTERY_STATUS_CHARGING
+                                || status == BatteryManager.BATTERY_STATUS_FULL);
+                    }
+                } catch (Exception ignored) { }
+                try {
+                    StatFs stat = new StatFs(getFilesDir().getAbsolutePath());
+                    o.put("speicherGesamt", stat.getTotalBytes());
+                    o.put("speicherFrei", stat.getAvailableBytes());
+                } catch (Exception ignored) { }
+                try {
+                    android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
+                    o.put("breitePx", dm.widthPixels);
+                    o.put("hoehePx", dm.heightPixels);
+                    o.put("dichte", dm.density);
+                } catch (Exception ignored) { }
+                return o.toString();
+            } catch (Exception e) {
+                return "{}";
             }
         }
 

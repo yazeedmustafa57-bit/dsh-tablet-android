@@ -364,6 +364,12 @@
       <div class="row">
         <button id="publishBtn" class="btn small good" type="button">🚀 Webseite veröffentlichen</button>
       </div>
+      <div class="row">
+        <button id="ghCheckBtn" class="btn small" type="button">GitHub prüfen</button>
+        <button id="deviceCheckBtn" class="btn small" type="button">Gerät prüfen</button>
+      </div>
+      <div class="hint">Oder frag den Assistenten einfach: „Prüfe mein GitHub" / „Was ist mein Gerät?" – die App prüft dann selbst
+        und zeigt die echten Daten als Werkzeug-Karte im Chat.</div>
       <div class="hint">Die App baut deine Webseite, lädt sie auf GitHub hoch und schaltet <b>GitHub Pages</b> ein.
         Dann bekommst du eine echte Adresse wie <b>name.github.io/meine-webseite</b> – die kann jeder öffnen.
         Der Token bleibt nur auf deinem Tablet.</div>
@@ -1062,6 +1068,89 @@ async function publishWeb(){
 }
 $("publishBtn").onclick = publishWeb;
 
+// ================= GitHub & Gerät selbst prüfen =================
+function fmtBytes(n){ return n > 0 ? (n / 1073741824).toFixed(1).replace(".", ",") + " GB" : "—"; }
+async function checkGitHub(manual){
+  const token = $("ghToken").value.trim();
+  if (!token) {
+    if (manual) {
+      showError("Kein GitHub-Token gespeichert.\nOben auf „Token erstellen“ tippen (Haken bei repo), den Token hier einfügen und Speichern – dann kann die App dein GitHub selbst prüfen.");
+      openSidebar("publishSection");
+    }
+    return null;
+  }
+  try {
+    const me = await ghApi(token, "GET", "/user");
+    let repos = [];
+    try { const r = await ghApi(token, "GET", "/user/repos?per_page=100&sort=updated"); if (Array.isArray(r)) repos = r; } catch (e) {}
+    const lines = ["Konto: " + me.login];
+    if (me.name) lines.push("Name: " + me.name);
+    lines.push("Öffentliche Repos: " + me.public_repos);
+    if (repos.length) {
+      lines.push("Deine Repos (zuletzt aktualisiert):");
+      repos.slice(0, 10).forEach(r => lines.push("- " + r.full_name + " · " +
+        new Date(r.updated_at).toLocaleDateString("de-DE") + (r.private ? " · privat" : "")));
+    }
+    const repoName = ($("ghRepo").value.trim() || "meine-webseite").replace(/[^a-zA-Z0-9._-]/g, "-");
+    try {
+      const repo = await ghApi(token, "GET", "/repos/" + me.login + "/" + repoName);
+      lines.push("\nDeine Webseite (" + repoName + "): gefunden, Branch " + repo.default_branch);
+      try {
+        const pg = await ghApi(token, "GET", "/repos/" + me.login + "/" + repoName + "/pages");
+        lines.push("GitHub Pages: " + (pg.html_url || ("https://" + me.login + ".github.io/" + repoName + "/")) +
+          (pg.status ? " (Status: " + pg.status + ")" : ""));
+      } catch (e) { lines.push("GitHub Pages: noch nicht eingerichtet – tippe auf „Webseite veröffentlichen“."); }
+    } catch (e) {
+      if (e.status === 404) lines.push("\nDeine Webseite (" + repoName + "): noch nicht erstellt – tippe auf „Webseite veröffentlichen“.");
+    }
+    const text = lines.join("\n");
+    addToolCard("GitHub geprüft: " + me.login, true, text);
+    if (manual) systemNote("✓ GitHub geprüft · " + fmtTime(Date.now()));
+    return { login: me.login, text };
+  } catch (e) {
+    addToolCard("GitHub prüfen", false, e.message);
+    if (manual)
+      showError("GitHub-Prüfung fehlgeschlagen: " + e.message +
+        "\n\nPrüfen: Token richtig kopiert (Haken bei „repo“)? Internet an?");
+    return null;
+  }
+}
+async function checkDevice(manual){
+  let info = null;
+  if (window.AndroidBridge && window.AndroidBridge.deviceInfo) {
+    try { info = JSON.parse(window.AndroidBridge.deviceInfo()); } catch (e) {}
+  }
+  let text;
+  if (info && info.modell) {
+    const lines = [
+      "Marke: " + (info.marke || "—"),
+      "Modell: " + info.modell,
+      "Android: " + (info.android || "—"),
+      "Gerät: " + (info.geraet || "—")
+    ];
+    if (typeof info.akkuProzent === "number" && info.akkuProzent >= 0)
+      lines.push("Akku: " + info.akkuProzent + "%" + (info.akkuLaedt ? " (lädt)" : ""));
+    if (info.speicherGesamt) lines.push("Speicher: " + fmtBytes(info.speicherGesamt) + " gesamt, " + fmtBytes(info.speicherFrei) + " frei");
+    if (info.breitePx) lines.push("Bildschirm: " + info.breitePx + " × " + info.hoehePx + " px");
+    lines.push("Sprache: " + (info.sprache || "—"), "Zeitzone: " + (info.zeitzone || "—"));
+    text = lines.join("\n");
+  } else {
+    text = [
+      "Browser: " + navigator.userAgent,
+      "Plattform: " + (navigator.platform || "—"),
+      "Sprache: " + navigator.language,
+      "Online: " + (navigator.onLine ? "ja" : "nein"),
+      "Bildschirm: " + screen.width + " × " + screen.height,
+      "Zeitzone: " + Intl.DateTimeFormat().resolvedOptions().timeZone
+    ].join("\n") + "\n(In der APK kommen die echten Geräte-Daten: Modell, Android, Akku, Speicher.)";
+  }
+  addToolCard("Gerät geprüft", true, text);
+  if (manual) systemNote("✓ Gerät geprüft · " + fmtTime(Date.now()));
+  return text;
+}
+$("ghCheckBtn").onclick = () => checkGitHub(true);
+$("deviceCheckBtn").onclick = () => checkDevice(true);
+
 // Erkennt Code-Blöcke mit Dateiname (Kommentar „datei: …“ oder Typ) und legt sie als Dateien an.
 // So wird aus einer Antwort wirklich eine fertige App/Webseite im Dateien-Bereich.
 function autoCreateFiles(answer){
@@ -1349,13 +1438,15 @@ const SHELL_HELP = [
   "  zip aus.zip [Dateien]   ZIP erstellen & herunterladen",
   "  open Datei              Datei ansehen/bearbeiten",
   "  build / publish         bauen / veröffentlichen",
+  "  github                  GitHub-Konto & Repos prüfen",
+  "  device                  Gerät prüfen (Modell, Akku, Speicher)",
   "  clear / help / date"
 ].join("\n");
 async function runShell(line){
   const tokens = splitShell(line.trim());
   if (!tokens.length) return "";
   const cmd = tokens[0], args = tokens.slice(1);
-  const KNOWN = ["help","pwd","cd","ls","cat","echo","touch","mkdir","cp","mv","rm","grep","head","tail","wc","find","date","whoami","python","py","node","zip","open","build","publish"];
+  const KNOWN = ["help","pwd","cd","ls","cat","echo","touch","mkdir","cp","mv","rm","grep","head","tail","wc","find","date","whoami","python","py","node","zip","open","build","publish","github","device","geraet","gerät"];
   const writeFile = (name, content, append) => {
     const p = normPath(name);
     if (!p) throw new Error("Kein Dateiname");
@@ -1491,6 +1582,14 @@ async function runShell(line){
         if (!files[p]) return "open: Datei nicht gefunden: " + args[0];
         previewFile(p); return "";
       }
+      case "github": {
+        const gh = await checkGitHub(false);
+        return gh ? gh.text : "Kein GitHub-Token gespeichert (links unter „Veröffentlichen“ eintragen).";
+      }
+      case "device": case "geraet": case "gerät": {
+        const dv = await checkDevice(false);
+        return dv || "Geräteinfos nicht verfügbar.";
+      }
       case "build": buildProject(); return "Build gestartet …";
       case "publish": publishWeb(); return "Veröffentlichen gestartet …";
     }
@@ -1543,6 +1642,7 @@ function helpText(){
     "- **/build** – Webseite bündeln\n- **/publish** – Webseite veröffentlichen (GitHub-Link)\n" +
     "- **/test datei.js** – Datei testen/ausführen\n- **/files** – Dateien öffnen\n" +
     "- **/terminal** – Shell öffnen (ls, cat, python, node …)\n" +
+    "- **/github** – GitHub-Konto & Repos prüfen\n- **/device** – Gerät prüfen (Modell, Akku, Speicher)\n" +
     "- **/model** – welches Modell läuft gerade";
 }
 function handleSlash(raw){
@@ -1553,6 +1653,8 @@ function handleSlash(raw){
     case "new": case "clear": startNewSession(); break;
     case "build": buildProject(); break;
     case "publish": publishWeb(); break;
+    case "github": checkGitHub(true); break;
+    case "device": checkDevice(true); break;
     case "files": openSidebar("filesSection"); break;
     case "terminal": case "shell": case "term": openTerminal(); break;
     case "test":
@@ -1801,18 +1903,20 @@ const SYSTEM = {
     "- Frage höchstens EINE kurze Rückfrage, wenn wirklich etwas fehlt – sonst einfach bauen.\n" +
     "- Wenn der Nutzer einen Link will: Die fertige Webseite liegt als build-index.html in der App. Er tippt links bei „Dateien“ auf Build und dann auf „Webseite veröffentlichen“ – die App lädt sie auf GitHub Pages hoch und gibt ihm eine echte Adresse (name.github.io/…). Erkläre das kurz und warm. Sag nie nur „kann ich nicht“.\n" +
     "- Die App kann Code wirklich ausführen: HTML/JS über ▶ Vorschau/Testen, Python über ▶ Testen. Nach deiner Antwort testet die App JS/Python automatisch und zeigt die Werkzeug-Ergebnisse im Chat. Wenn ein Test fehlschlägt, wirst du automatisch um eine Korrektur gebeten – dann gib die vollständige korrigierte Datei erneut aus.\n" +
+    "- Fragt der Nutzer nach GitHub, seinem Repo oder seinem Gerät/Tablet, prüft die App automatisch (Werkzeug-Karten im Chat) und schickt dir echte Daten mit [Automatische GitHub-/Geräte-Prüfung]. Nutze diese Daten, erfinde nichts über Konto oder Gerät.\n" +
     "- Es gibt ein Terminal (Knopf >_ unten) mit Befehlen wie ls, cat, python, node, grep und /-Befehle (/help, /build, /publish, /test). Erwähne das, wenn es passt.\n\n" +
     "Antworte liebevoll und geduldig, auch wenn der Nutzer dasselbe nochmal fragt.",
   general: "Du bist ein hilfreicher, freundlicher Assistent auf einem Android-Tablet. Antworte immer auf Deutsch, " +
     "natürlich und warm wie ein guter Freund – kein Roboter-Ton. Wenn Code nötig ist, gib ihn vollständig " +
-    "in einem Code-Block mit Dateiname als erste Kommentarzeile."
+    "in einem Code-Block mit Dateiname als erste Kommentarzeile. Bekommst du eine [Automatische GitHub-/Geräte-Prüfung], " +
+    "nutze diese echten Daten statt zu raten."
 };
 $("composer").addEventListener("submit", async e => {
   e.preventDefault();
   const text = $("input").value.trim();
   if ((!text && !pendingFiles.length) || controller) return;
   if (!window.__autoFixSending) fixRounds = 0; else window.__autoFixSending = false;
-  if (/^\/(help|new|clear|build|publish|files|terminal|shell|term|model|test)(\s|$)/.test(text)) {
+  if (/^\/(help|new|clear|build|publish|files|terminal|shell|term|model|test|github|device)(\s|$)/.test(text)) {
     $("input").value = ""; $("input").style.height = "auto";
     $("mentionBox").hidden = true;
     handleSlash(text);
@@ -1863,7 +1967,7 @@ $("composer").addEventListener("submit", async e => {
     ...pendingFiles.map(p => "[Anhang: " + p.name + "]"),
     ...mentioned.map(n => "[Anhang: " + n + "]")].filter(Boolean).join("\n");
   const storedContent = fullText + images.map(p => "\n[Anhang: " + p.name + "]").join("");
-  const apiContent = images.length
+  let apiContent = images.length
     ? [{ type:"text", text: fullText || "(Bild gesendet)" },
        ...images.map(p => ({ type:"image_url", image_url:{ url:p.dataUrl } }))]
     : fullText;
@@ -1874,6 +1978,24 @@ $("composer").addEventListener("submit", async e => {
   messages.push(userMsg);
   addMsg("user", storedContent, display, userMsg.at);
   saveCurrentChat(); renderSessions();
+
+  // Selbst prüfen, wenn der Nutzer danach fragt (echte Daten statt Raten)
+  let autoContext = "";
+  try {
+    const low = text.toLowerCase();
+    if (/(github|repo|repository|pages|veröffentlich|veroeffentlich|publish)/.test(low)) {
+      const gh = await checkGitHub(false);
+      if (gh) autoContext += "\n\n[Automatische GitHub-Prüfung der App:\n" + gh.text + "\nNutze diese echten Daten in deiner Antwort.]";
+    }
+    if (/(gerät|geraet|tablet|handy|device|akku|speicher|android|akkustand)/.test(low)) {
+      const dv = await checkDevice(false);
+      if (dv) autoContext += "\n\n[Automatische Geräte-Prüfung der App:\n" + dv + "\nNutze diese echten Daten in deiner Antwort.]";
+    }
+  } catch (e) { /* Prüfungen sind optional */ }
+  if (autoContext) {
+    if (typeof apiContent === "string") apiContent += autoContext;
+    else if (Array.isArray(apiContent) && apiContent[0]) apiContent[0].text += autoContext;
+  }
 
   beginTurnSteps();
   let writeStarted = false, stepThinkDone = false;
