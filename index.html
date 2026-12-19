@@ -367,7 +367,8 @@ const SYSTEM = {
     "Wenn der Nutzer etwas bauen will (App, Webseite, Spiel, Programm):\n" +
     "- Liefere IMMER vollständigen, sofort lauffähigen Code – nie abkürzen, nie Platzhalter wie „...restlicher Code“.\n" +
     "- Jede Datei in einem eigenen Code-Block, erste Zeile als Kommentar mit Dateiname: // datei: index.html oder # datei: main.py\n" +
-    "- Eine Webseite/App: **eine einzige index.html** (HTML+CSS+JS zusammen) ist am zuverlässigsten – schön gestaltet, mobilfreundlich, auf Deutsch. Nur bei größeren Projekten trennen (index.html + style.css + script.js) und korrekt verlinken.\n" +
+    "- Eine Webseite/App: **eine einzige index.html** (HTML+CSS+JS zusammen) ist am zuverlässigsten – mobilfreundlich, auf Deutsch. Nur bei größeren Projekten trennen (index.html + style.css + script.js) und korrekt verlinken.\n" +
+    "- **Design ist Pflicht – es muss schön aussehen, nie nacktes HTML:** eigenes CSS (Farbverläufe, runde Ecken, Schatten, Abstände, große Überschriften, Hover-Effekte, Emoji/Icons, passende Schrift), ein klares Farbschema und responsives Layout. Eine Seite ohne <style> oder style.css gilt als Fehler und wird von der App automatisch zur Reparatur zurückgeschickt.\n" +
     "- **Vor dem Antworten selbst prüfen (wichtig!):** 1) Alle HTML-Tags geschlossen? 2) Jedes getElementById/querySelector(id) gibt es wirklich im HTML? 3) Script ans Ende vom body oder DOMContentLoaded – nie zu früh. 4) Keine fetch-Aufrufe zu lokalen Dateien. 5) Jeder Knopf, jedes Menü, jedes Formular muss wirklich funktionieren – keine Deko ohne Funktion. 6) Keine externen Bild-URLs (können kaputt sein) – lieber CSS-Farben, Verläufe und Inline-SVG-Icons. 7) Ein Fehler im JS macht die ganze Seite kaputt – schreibe sauberen, einfachen Code ohne unnötige Komplexität.\n" +
     "- Erkläre danach in 2–3 einfachen Sätzen, was sie macht und wie man sie öffnet.\n" +
     "- Prüfe den Code selbst und schreibe einen kurzen Satz „Getestet: …“ dazu.\n" +
@@ -460,6 +461,8 @@ function validateHtml(name, html){
     if (!idSet.has(mm[1])) problems.push("JS sucht ID, die es im HTML nicht gibt: " + mm[1]);
   for (const mm of html.matchAll(/querySelector\(\s*["']#([A-Za-z][\w-]*)["']\s*\)/g))
     if (!idSet.has(mm[1])) problems.push("JS sucht ID, die es im HTML nicht gibt: " + mm[1]);
+  const hasStyle = /<style[\s>]/i.test(html) || /<link[^>]*stylesheet/i.test(html) || /style\s*=/i.test(html);
+  if (!hasStyle) problems.push("Webseite ohne CSS – sie würde nackt und hässlich aussehen. Bitte <style> oder style.css hinzufügen.");
   const divOpen = (html.match(/<div[\s>]/gi) || []).length, divClose = (html.match(/<\/div\s*>/gi) || []).length;
   if (divOpen !== divClose) problems.push("div-Tags nicht ausgeglichen (" + divOpen + " offen / " + divClose + " zu)");
   for (const mm of html.matchAll(/<(?:link[^>]*href|script[^>]*src)\s*=\s*["']([^"']+)["']/gi)) {
@@ -562,18 +565,16 @@ async function downloadZip(name, bytes){
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 3000);
 }
-function buildHtml(){
+// CSS- und JS-Dateien aus dem Workspace direkt in eine HTML-Datei einbetten.
+// So sieht die Vorschau genauso aus wie später die fertige Webseite (nicht nackt ohne Design).
+function inlineAssets(html){
   const names = Object.keys(files);
-  const entry = names.find(n => /^index\.html$/i.test(n)) || names.find(n => /\.html?$/i.test(n));
-  if (!entry) return null;
   const byName = href => names.find(n => n === href || n.endsWith("/" + href.split("/").pop()));
-  let html = files[entry].content;
-  // CSS-Dateien einbetten
   html = html.replace(/<link[^>]*href=["']([^"']+\.css)["'][^>]*>/gi, (m, href) => {
     const key = byName(href);
     return key ? "<style>\n" + files[key].content + "\n</style>" : m;
   });
-  // JS-Dateien einbetten (Regex ohne wörtliches Script-Tag, damit der HTML-Parser nicht stolpert)
+  // Regex ohne wörtliches Script-Tag, damit der HTML-Parser nicht stolpert
   const scriptRe = new RegExp("<scr" + "ipt([^>]*)src=[\"']([^\"']+\\.js)[\"']([^>]*)><" + "/scr" + "ipt>", "gi");
   html = html.replace(scriptRe, (m, pre, src, post) => {
     const key = byName(src);
@@ -581,6 +582,12 @@ function buildHtml(){
     return "<scr" + "ipt" + pre + post + ">\n" + files[key].content.replace(/<\/script/gi, "<\\/script") + "\n<" + "/scr" + "ipt>";
   });
   return html;
+}
+function buildHtml(){
+  const names = Object.keys(files);
+  const entry = names.find(n => /^index\.html$/i.test(n)) || names.find(n => /\.html?$/i.test(n));
+  if (!entry) return null;
+  return inlineAssets(files[entry].content);
 }
 async function ghApi(token, method, path, body){
   const res = await fetch("https://api.github.com" + path, {
@@ -969,7 +976,7 @@ function projNameOf(s){ const p = projects.find(x => x.path === s.projectPath); 
 function state(){
   const t = currentThread();
   return {
-    version: '20.0',
+    version: '21.0',
     models: modelsList.map(m => m.label),
     model: currentModelEntry().label,
     effort: SET.effort, mode: SET.mode,
@@ -1331,8 +1338,9 @@ function __openPreview(name, content){
   });
 }
 function openRunPreview(name, content){
-  const src = content !== undefined ? content : (files[name] && files[name].content);
+  let src = content !== undefined ? content : (files[name] && files[name].content);
   if (src === undefined) return;
+  if (/\.html?$/i.test(name)) src = inlineAssets(src); // CSS/JS aus dem Workspace mitladen
   if (/\.py$/i.test(name)) {
     modal('▶ ' + name, m => {
       const note = document.createElement('p');
@@ -1646,7 +1654,7 @@ async function handleSlashText(text){
 function state(){
   const t = currentThread();
   return {
-    version: '20.0',
+    version: '21.0',
     models: modelsList.map(m => m.label),
     model: currentModelEntry().label,
     effort: SET.effort, mode: SET.mode,
@@ -1861,6 +1869,14 @@ window.__openAutomations = function(){
   });
 };
 window.__renderSteps = renderStepsCard;
+
+// Kleiner Hook für Tests/Entwickler: interne Funktionen prüfen
+window.__dsh = {
+  get files(){ return files; },
+  get sessions(){ return sessions; },
+  inlineAssets, validateHtml, buildHtml, runShell, captureJs, capturePy,
+  parseCodeBlocks, saveBlock, state
+};
 
 window.NovaDemo = {
   subscribe(f){
