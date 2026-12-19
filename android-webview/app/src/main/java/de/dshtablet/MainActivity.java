@@ -61,9 +61,16 @@ public class MainActivity extends Activity {
             try {
                 byte[] data = Base64.decode(base64Content, Base64.DEFAULT);
                 String safeName = name.replaceAll("[^a-zA-Z0-9._-]", "_");
+                String mime = "text/plain";
+                if (safeName.endsWith(".zip")) mime = "application/zip";
+                else if (safeName.endsWith(".html") || safeName.endsWith(".htm")) mime = "text/html";
+                else if (safeName.endsWith(".json")) mime = "application/json";
+                else if (safeName.endsWith(".png")) mime = "image/png";
+                else if (safeName.endsWith(".js")) mime = "application/javascript";
+                else if (safeName.endsWith(".css")) mime = "text/css";
                 android.content.ContentValues values = new android.content.ContentValues();
                 values.put(android.provider.MediaStore.Downloads.DISPLAY_NAME, safeName);
-                values.put(android.provider.MediaStore.Downloads.MIME_TYPE, "text/plain");
+                values.put(android.provider.MediaStore.Downloads.MIME_TYPE, mime);
                 values.put(android.provider.MediaStore.Downloads.RELATIVE_PATH,
                         Environment.DIRECTORY_DOWNLOADS + "/DSH-Tablet");
                 Uri uri = getContentResolver().insert(

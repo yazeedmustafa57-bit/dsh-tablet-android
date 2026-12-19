@@ -280,6 +280,11 @@
 
       <h3 id="filesSection">Dateien auf dem Tablet</h3>
       <div id="fileList"><div class="hint">Noch keine Dateien. Code aus Antworten mit „Datei speichern“ hierher übernehmen.</div></div>
+      <div class="row" style="margin-top:10px">
+        <button id="buildBtn" class="btn small good" type="button">🔨 Build (Webseite bündeln)</button>
+      </div>
+      <div class="hint">Der Build steckt alle Dateien (HTML + CSS + JS) zu <b>einer fertigen Webseite</b> zusammen und erstellt
+        <b>netlify-upload.zip</b> – das ziehst du auf app.netlify.com/drop und bekommst deinen Link.</div>
       <label for="newFileName">Neue Datei (Name)</label>
       <input id="newFileName" type="text" placeholder="z. B. meine-app.py">
       <label for="newFileContent">Inhalt</label>
@@ -777,6 +782,100 @@ $("addFile").onclick = () => {
   $("newFileName").value = ""; $("newFileContent").value = "";
 };
 
+// ================= Build: Webseite bündeln + ZIP =================
+const crcTable = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+    t[n] = c >>> 0;
+  }
+  return t;
+})();
+function crc32(bytes){
+  let c = 0xFFFFFFFF;
+  for (let i = 0; i < bytes.length; i++) c = crcTable[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+function makeZip(entries){ // [{name, data:Uint8Array}] – einfaches ZIP (nicht komprimiert)
+  const enc = new TextEncoder();
+  const chunks = [], central = [];
+  let offset = 0;
+  const now = new Date();
+  const dosTime = ((now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1)) & 0xFFFF;
+  const dosDate = (((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate()) & 0xFFFF;
+  for (const e of entries) {
+    const name = enc.encode(e.name), data = e.data, crc = crc32(data);
+    const head = new DataView(new ArrayBuffer(30));
+    head.setUint32(0, 0x04034b50, true); head.setUint16(4, 20, true);
+    head.setUint16(8, 0, true); head.setUint16(10, dosTime, true); head.setUint16(12, dosDate, true);
+    head.setUint32(14, crc, true); head.setUint32(18, data.length, true); head.setUint32(22, data.length, true);
+    head.setUint16(26, name.length, true);
+    chunks.push(new Uint8Array(head.buffer), name, data);
+    const cen = new DataView(new ArrayBuffer(46));
+    cen.setUint32(0, 0x02014b50, true); cen.setUint16(4, 20, true); cen.setUint16(6, 20, true);
+    cen.setUint16(12, dosTime, true); cen.setUint16(14, dosDate, true);
+    cen.setUint32(16, crc, true); cen.setUint32(20, data.length, true); cen.setUint32(24, data.length, true);
+    cen.setUint16(28, name.length, true); cen.setUint32(42, offset, true);
+    central.push(new Uint8Array(cen.buffer), name);
+    offset += 30 + name.length + data.length;
+  }
+  let cenSize = 0; central.forEach(c => cenSize += c.length);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true);
+  end.setUint16(8, entries.length, true); end.setUint16(10, entries.length, true);
+  end.setUint32(12, cenSize, true); end.setUint32(16, offset, true);
+  const all = [...chunks, ...central, new Uint8Array(end.buffer)];
+  const out = new Uint8Array(all.reduce((s, a) => s + a.length, 0));
+  let o = 0;
+  for (const a of all) { out.set(a, o); o += a.length; }
+  return out;
+}
+async function downloadZip(name, bytes){
+  const blob = new Blob([bytes], { type:"application/zip" });
+  if (window.AndroidBridge && window.AndroidBridge.saveFile) {
+    const b64 = await new Promise((ok, err) => {
+      const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.onerror = err; r.readAsDataURL(blob);
+    });
+    window.AndroidBridge.saveFile(name, b64);
+    return;
+  }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+}
+async function buildProject(){
+  const names = Object.keys(files);
+  const entry = names.find(n => /^index\.html$/i.test(n)) || names.find(n => /\.html?$/i.test(n));
+  if (!entry) {
+    alert("Keine HTML-Datei gefunden.\nLass dir zuerst eine Webseite erstellen (z. B. index.html) – dann bündelt der Build alles.");
+    return;
+  }
+  const byName = href => names.find(n => n === href || n.endsWith("/" + href.split("/").pop()));
+  let html = files[entry].content;
+  // CSS-Dateien einbetten
+  html = html.replace(/<link[^>]*href=["']([^"']+\.css)["'][^>]*>/gi, (m, href) => {
+    const key = byName(href);
+    return key ? "<style>\n" + files[key].content + "\n</style>" : m;
+  });
+  // JS-Dateien einbetten (Regex ohne wörtliches Script-Tag, damit der HTML-Parser nicht stolpert)
+  const scriptRe = new RegExp("<scr" + "ipt([^>]*)src=[\"']([^\"']+\\.js)[\"']([^>]*)><" + "/scr" + "ipt>", "gi");
+  html = html.replace(scriptRe, (m, pre, src, post) => {
+    const key = byName(src);
+    if (!key) return m;
+    return "<scr" + "ipt" + pre + post + ">\n" + files[key].content.replace(/<\/script/gi, "<\\/script") + "\n<" + "/scr" + "ipt>";
+  });
+  files["build-index.html"] = { content: html, savedAt: Date.now() };
+  persistFiles(); renderFiles();
+  systemNote("🔨 Build fertig: build-index.html · " + fmtTime(Date.now()));
+  runCode("Build-Vorschau", "build-index.html", html);
+  const zip = makeZip([{ name:"index.html", data: new TextEncoder().encode(html) }]);
+  await downloadZip("netlify-upload.zip", zip);
+  systemNote("📦 netlify-upload.zip heruntergeladen – auf app.netlify.com/drop ziehen, fertig ist dein Link");
+}
+$("buildBtn").onclick = buildProject;
+
 // Erkennt Code-Blöcke mit Dateiname (Kommentar „datei: …“ oder Typ) und legt sie als Dateien an.
 // So wird aus einer Antwort wirklich eine fertige App/Webseite im Dateien-Bereich.
 function autoCreateFiles(answer){
@@ -866,7 +965,7 @@ const SYSTEM = {
     "Wenn der Nutzer etwas bauen will (App, Webseite, Spiel, Programm):\n" +
     "- Liefere IMMER vollständigen, sofort lauffähigen Code – nie abkürzen, nie Platzhalter wie „...restlicher Code“.\n" +
     "- Jede Datei in einem eigenen Code-Block, erste Zeile als Kommentar mit Dateiname: // datei: index.html oder # datei: main.py\n" +
-    "- Eine Webseite/App ist meist EINE index.html mit HTML+CSS+JS zusammen: schön gestaltet, mobilfreundlich, auf Deutsch.\n" +
+    "- Eine Webseite/App: am besten getrennte Dateien index.html + style.css + script.js (der Build in der App bündelt sie automatisch zu einer fertigen Seite) – schön gestaltet, mobilfreundlich, auf Deutsch. Für kleine Sachen reicht eine einzelne index.html.\n" +
     "- Erkläre danach in 2–3 einfachen Sätzen, was sie macht und wie man sie öffnet.\n" +
     "- Prüfe den Code selbst und schreibe einen kurzen Satz „Getestet: …“ dazu.\n" +
     "- Frage höchstens EINE kurze Rückfrage, wenn wirklich etwas fehlt – sonst einfach bauen.\n" +
