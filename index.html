@@ -154,6 +154,12 @@
   .attChip{display:inline-flex;align-items:center;gap:6px;background:#15171c;border:1px solid var(--line);border-radius:9px;padding:3px 6px 3px 9px;font-size:12.5px;color:#cfd2d8;max-width:100%}
   .attChip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:180px}
   .attChip button{color:var(--muted);font-size:15px;line-height:1;padding:2px 4px;border-radius:5px;background:none;border:0}
+  .codeBox{margin:6px 0 4px}
+  .codeBox summary{cursor:pointer;color:var(--muted);font-size:13px;padding:4px 0;list-style:none}
+  .codeBox summary::-webkit-details-marker{display:none}
+  .codeBox summary::before{content:"▸ ";color:var(--accent)}
+  .codeBox[open] summary::before{content:"▾ "}
+  .codeRow{display:flex;gap:6px;margin:2px 0 10px;flex-wrap:wrap}
   #jumpBtn{align-self:center;margin:0 auto 8px;background:#2a2b2e;border:1px solid #3a3c41;color:#e5e8ee;border-radius:99px;padding:8px 16px;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.45);z-index:5}
   #jumpBtn[hidden]{display:none}
   .modal input[type=password],.modal input[type=text]{background:var(--bg);border:1px solid var(--line);color:var(--text);border-radius:9px;padding:8px 10px;font:inherit;font-size:13px;min-width:0;flex:1}
@@ -185,6 +191,8 @@
     <button class="big" id="autoBtn"><span class="sq orange" data-ic="bolt"></span><span><b>Automationen</b><small>GEPLANTE AUFGABEN</small></span></button>
     <div class="sec" id="projSec"><button id="projHead"><span class="chev" data-ic="chev"></span>Projekte</button><button class="ib" id="projMore" data-ic="dots" style="width:28px;height:28px"></button></div>
     <div class="list" id="projects"></div>
+    <div class="sec" id="fileSec"><button id="fileHead"><span class="chev" data-ic="chev"></span>Dateien</button></div>
+    <div class="list" id="fileListSide"></div>
     <div class="sec shut" id="chatSec"><button id="chatHead"><span class="chev" data-ic="chev"></span>Chats</button><button class="ib" id="chatNew" data-ic="pen" style="width:28px;height:28px"></button></div>
     <div class="list shut" id="chats"></div>
     <div class="foot"><button id="settingsBtn"><span data-ic="gear"></span>Einstellungen <small id="ver"></small></button></div>
@@ -249,7 +257,36 @@ Object.keys(files).forEach(n => { if (typeof files[n] === 'string') { files[n] =
 function saveFiles(){
   try { localStorage.setItem('dshTablet.files', JSON.stringify(files)); } catch (e) {}
   if (migratedFiles) { migratedFiles = false; }
+  if (typeof renderFilesSidebar === 'function') renderFilesSidebar();
 }
+// Datei-Liste in der Seitenleiste: antippen = ansehen/testen
+function renderFilesSidebar(){
+  const box = $('fileListSide');
+  if (!box) return;
+  box.innerHTML = '';
+  const names = Object.keys(files).filter(n => !n.endsWith('/')).sort();
+  if (!names.length) {
+    const e = document.createElement('div'); e.className = 'empty'; e.textContent = 'Noch keine Dateien';
+    box.appendChild(e); return;
+  }
+  names.forEach(n => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'it'; b.title = fmtDateTime(files[n].savedAt);
+    b.insertAdjacentHTML('afterbegin', '<svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg>');
+    const s = document.createElement('span'); s.textContent = n; b.appendChild(s);
+    const sm = document.createElement('small'); sm.textContent = '▶'; b.appendChild(sm);
+    b.onclick = () => {
+      if (/\.(html?|js|py)$/i.test(n)) { openRunPreview(n); return; }
+      __openPreview(n);
+    };
+    box.appendChild(b);
+  });
+}
+$('fileHead').onclick = () => {
+  const l = $('fileListSide');
+  l.classList.toggle('shut');
+  $('fileSec').classList.toggle('shut', l.classList.contains('shut'));
+};
 let sessions = [];
 try { sessions = JSON.parse(localStorage.getItem('dshTablet.sessions') || '[]'); } catch (e) { sessions = []; }
 if (!Array.isArray(sessions)) sessions = [];
@@ -285,6 +322,10 @@ function titleFrom(msgs){
   return t ? t.slice(0, 48) : '';
 }
 function fmtTime(ts){ return ts ? new Date(ts).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr' : ''; }
+function fmtDateTime(ts){
+  return ts ? new Date(ts).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric',
+    hour: '2-digit', minute: '2-digit' }) + ' Uhr' : 'kein Datum';
+}
 
 // ---------- Einstellungen / Modelle / Skills ----------
 let SET = { mode: 'auto-edit', effort: 'medium', modelValue: '', autoFix: true, autoPublish: true, planMode: false, busyMode: 'queue', apiFormat: 'completions', dictAutoSend: false };
@@ -381,7 +422,8 @@ const SYSTEM = {
     "- Die App kann Code wirklich ausführen: HTML/JS über ▶ Vorschau/Testen, Python über ▶ Testen. Nach deiner Antwort testet die App JS/Python automatisch und zeigt die Werkzeug-Ergebnisse im Chat. Wenn ein Test fehlschlägt, wirst du automatisch um eine Korrektur gebeten – dann gib die vollständige korrigierte Datei erneut aus.\n" +
     "- Fragt der Nutzer nach GitHub, seinem Repo oder seinem Gerät/Tablet, prüft die App automatisch (Werkzeug-Karten im Chat) und schickt dir echte Daten mit [Automatische GitHub-/Geräte-Prüfung]. Nutze diese Daten, erfinde nichts über Konto oder Gerät.\n" +
     "- Es gibt ein Terminal (Knopf >_ unten) mit Befehlen wie ls, cat, python, node, grep und /-Befehle (/help, /build, /publish, /test). Erwähne das, wenn es passt.\n\n" +
-    "Antworte liebevoll und geduldig, auch wenn der Nutzer dasselbe nochmal fragt.",
+    "Antworte liebevoll und geduldig, auch wenn der Nutzer dasselbe nochmal fragt. " +
+    "Erkläre ganz einfach ohne Fachbegriffe (der Nutzer ist neu am Computer) – höchstens 3 kurze Sätze zur Erklärung, der Code steht ja schon in der Datei.",
   general: "Du bist ein hilfreicher, freundlicher Assistent auf einem Android-Tablet. Antworte immer auf Deutsch, " +
     "natürlich und warm wie ein guter Freund – kein Roboter-Ton. Wenn Code nötig ist, gib ihn vollständig " +
     "in einem Code-Block mit Dateiname als erste Kommentarzeile. Bekommst du eine [Automatische GitHub-/Geräte-Prüfung], " +
@@ -979,7 +1021,7 @@ function projNameOf(s){ const p = projects.find(x => x.path === s.projectPath); 
 function state(){
   const t = currentThread();
   return {
-    version: '22.0',
+    version: '23.0',
     models: modelsList.map(m => m.label),
     model: currentModelEntry().label,
     effort: SET.effort, mode: SET.mode,
@@ -1187,9 +1229,21 @@ async function callModel(opts){
     else if (SET.effort !== 'low') body.reasoning = { effort: SET.effort === 'high' ? 'high' : 'medium' };
   }
   controller = new AbortController();
-  const res = await fetch(url, { method: 'POST', signal: controller.signal,
-    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
-    body: JSON.stringify(body) });
+  // Bei Verbindungsfehlern oder 429 automatisch einmal neu versuchen
+  let res = null;
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      res = await fetch(url, { method: 'POST', signal: controller.signal,
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
+        body: JSON.stringify(body) });
+      if (!res.ok && (res.status === 429 || res.status >= 500) && attempt < 2) { await sleep(2500); continue; }
+      break;
+    } catch (e) {
+      if (e.name === 'AbortError') throw e;
+      if (attempt === 2) throw e;
+      await sleep(1500);
+    }
+  }
   if (!res.ok) throw new Error('HTTP ' + res.status + ': ' + (await res.text()).slice(0, 300));
   const reader = res.body.getReader(), dec = new TextDecoder();
   let buf = '', answer = '', displayAnswer = '', pendingText = '', reasoning = '';
@@ -1233,6 +1287,12 @@ async function callModel(opts){
       }
     }
     while (pendingText) await sleep(40);
+  } catch (e) {
+    // Verbindung mitten im Schreiben weg? Dann behalten, was schon da ist,
+    // statt die ganze (lange) Antwort zu verlieren.
+    if (e.name === 'AbortError') throw e;
+    if (!answer) throw e;
+    emit({ type: 'info', text: '⚠ Verbindung unterbrochen – ich behalte, was schon geschrieben wurde.' });
   } finally { clearInterval(pacer); }
   if (answer) emit({ type: 'text', text: answer });
   return answer || null;
@@ -1662,7 +1722,7 @@ async function handleSlashText(text){
 function state(){
   const t = currentThread();
   return {
-    version: '22.0',
+    version: '23.0',
     models: modelsList.map(m => m.label),
     model: currentModelEntry().label,
     effort: SET.effort, mode: SET.mode,
@@ -1883,7 +1943,7 @@ window.__dsh = {
   get files(){ return files; },
   get sessions(){ return sessions; },
   inlineAssets, validateHtml, buildHtml, runShell, captureJs, capturePy,
-  parseCodeBlocks, saveBlock, state, cleanKey
+  parseCodeBlocks, saveBlock, state, cleanKey, openRunPreview, saveFiles, previewFile: __openPreview
 };
 
 window.NovaDemo = {
@@ -2019,7 +2079,39 @@ function bubble(cls, text) {
   const d = document.createElement('div'); d.className = 'm ' + cls;
   if (cls === 'a' && text.includes('```')) {
     text.split('```').forEach((seg, i) => {
-      if (i % 2) { const pre = document.createElement('pre'); pre.textContent = seg.replace(/^[\w-]*\n/, ''); d.appendChild(pre); }
+      if (i % 2) {
+        // Code eingeklappt anzeigen – mit Knöpfen zum Ansehen statt einer Code-Wand
+        const mm = seg.match(/^([\w-]*)\n/);
+        const lang = mm ? mm[1].toLowerCase() : '';
+        const code = mm ? seg.slice(mm[0].length) : seg;
+        const nameMatch = code.match(/^\s*(?:#|\/\/|\/\*|<!--)\s*datei:\s*([^\s*<>+]+)/i);
+        const name = nameMatch ? nameMatch[1]
+          : lang === 'html' ? 'webseite.html' : lang === 'js' || lang === 'javascript' ? 'programm.js'
+          : lang === 'py' || lang === 'python' ? 'programm.py' : null;
+        const det = document.createElement('details'); det.className = 'codeBox';
+        const sum = document.createElement('summary');
+        sum.textContent = '💻 Code' + (name ? ' (' + name + ')' : '') + ' · ' + code.split('\n').length + ' Zeilen – antippen zum Anzeigen';
+        const pre = document.createElement('pre'); pre.textContent = code;
+        det.append(sum, pre);
+        const row = document.createElement('div'); row.className = 'codeRow';
+        if (/^(html?|js|javascript)$/.test(lang) || /\.html?$/i.test(name || '')) {
+          const view = document.createElement('button');
+          view.type = 'button'; view.className = 'btn small good'; view.textContent = '▶ Ansehen';
+          view.onclick = () => window.__dsh.openRunPreview(name || 'vorschau.html', code);
+          row.appendChild(view);
+        }
+        if (name) {
+          const save = document.createElement('button');
+          save.type = 'button'; save.className = 'btn small'; save.textContent = '💾 Speichern';
+          save.onclick = () => {
+            window.__dsh.files[name] = { content: code, savedAt: Date.now() };
+            window.__dsh.saveFiles();
+            save.textContent = '✓ Gespeichert';
+          };
+          row.appendChild(save);
+        }
+        d.append(det, row);
+      }
       else if (seg.trim()) d.appendChild(document.createTextNode(seg.trim()));
     });
   } else d.textContent = text;
@@ -2048,15 +2140,8 @@ function handle(ev) {
   }
   else if (ev.type === 'text') {
     const live = cards.__live;
-    if (live) {
-      delete cards.__live;
-      live.textContent = '';
-      ev.text.split('```').forEach((seg, i) => {
-        if (i % 2) { const pre = document.createElement('pre'); pre.textContent = seg.replace(/^[\w-]*\n/, ''); live.appendChild(pre); }
-        else if (seg.trim()) live.appendChild(document.createTextNode(seg.trim()));
-      });
-      maybeScroll();
-    } else bubble('a', ev.text);
+    if (live) { delete cards.__live; live.remove(); }
+    bubble('a', ev.text);
   }
   else if (ev.type === 'info') bubble('s', ev.text);
   else if (ev.type === 'error') bubble('e', '⚠ ' + ev.text);
