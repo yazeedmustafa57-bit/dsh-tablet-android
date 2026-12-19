@@ -253,6 +253,52 @@
     border-radius:50%;animation:rot .7s linear infinite;flex:0 0 auto}
   @keyframes rot{to{transform:rotate(360deg)}}
 
+  /* Codex-Startseite + neue Seitenleiste */
+  .srOnly{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .sideTop{display:flex;gap:6px;padding:2px 4px 8px}
+  #sessionSearch{margin:0 4px 8px;width:calc(100% - 8px);background:#121419;border:1px solid var(--line);
+    color:var(--text);border-radius:10px;padding:9px 12px;font:inherit;font-size:14px}
+  #sessionSearch[hidden]{display:none}
+  .bigCard{display:flex;align-items:center;gap:13px;width:100%;text-align:left;padding:12px 13px;border-radius:16px;
+    background:#14201c;border:1px solid #1f3a31;margin-bottom:8px;color:var(--text)}
+  .bigCard:hover{border-color:#2e5a49}
+  .bigTile{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;flex:none}
+  .bigTile svg{width:22px;height:22px;fill:#fff;stroke:none}
+  .bigTile.green{background:#2f9e6f} .bigTile.orange{background:#f0a13a}
+  .bigTxt b{display:block;font-size:16px;font-weight:600}
+  .bigTxt small{display:block;font-size:10.5px;letter-spacing:.1em;color:var(--muted);margin-top:2px}
+  .sideSecHead{display:flex;align-items:center;justify-content:space-between;padding:12px 6px 5px}
+  .secHeadBtn{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:14.5px;padding:4px 6px;border-radius:8px}
+  .secHeadBtn:hover{color:var(--text);background:var(--hover)}
+  .secHeadBtn .chevIco{width:15px;height:15px;transition:transform .15s}
+  .secHeadBtn.closed .chevIco{transform:rotate(-90deg)}
+  .setBtn{display:flex;align-items:center;gap:10px;color:#cfd2d8;font-size:15px;padding:6px 8px;border-radius:9px}
+  .setBtn:hover{background:var(--hover);color:var(--text)}
+  .verTxt{color:var(--faint);font-size:12.5px}
+  @media(min-width:900px){ body.sideClosed aside{display:none} }
+  .topBar{display:flex;align-items:center;padding:15px 22px 4px;font-size:14px;color:var(--text);min-height:30px}
+  @media(max-width:899px){ .topBar{display:none} }
+  #welcomeMsg h1{font-size:clamp(36px,6vw,60px);font-weight:400;line-height:1.14;letter-spacing:-1px;text-align:center;margin:16vh 0 0}
+  #welcomeMsg .heroFolder{color:var(--muted);font-size:14px;margin:16px 0 24px;text-align:center}
+  .heroBtns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  .pillWhite{padding:12px 24px;border-radius:99px;background:#f4f4f5;color:#111;border:1px solid #f4f4f5;font-size:16px;min-height:46px}
+  .pillWhite:hover{background:#fff}
+  .pillDark{padding:12px 24px;border-radius:99px;background:transparent;color:var(--text);border:1px solid #3a3c41;font-size:16px;min-height:46px}
+  .pillDark:hover{background:var(--hover)}
+  .heroHint{color:var(--faint);font-size:13px;text-align:center;margin-top:18px;line-height:1.55}
+  #projPick{display:inline-flex;align-items:center;gap:8px;font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+  #projPick svg{width:24px;height:24px;color:var(--muted)}
+  .chipBtn{display:flex;align-items:center;gap:6px;padding:8px 10px;border-radius:10px;color:#cfd2d8;font-size:14.5px;white-space:nowrap;background:none;border:0}
+  .chipBtn:hover{background:var(--hover)}
+  .chipBtn .badge{background:var(--accent);color:#fff;border-radius:99px;font-size:11px;padding:1px 7px}
+  .chipBtn .badge[hidden]{display:none}
+  .composerInner{max-width:680px}
+  #sendBtn{background:#3a3b3f}
+  #sendBtn svg{stroke:#e8e9ec}
+  #composer.hasText #sendBtn{background:#e8e9ec}
+  #composer.hasText #sendBtn svg{stroke:#111}
+  #micBtn{background:#3a3b3f;border-color:transparent;color:#e8e9ec}
+
   /* Einstellungen, Plus-Menü, Skills-Seite, helle Ansicht, Chat-Breite */
   :root[data-theme="light"]{
     --bg:#f4f5f7; --sidebar1:#ffffff; --sidebar2:#eef0f3; --panel:#ffffff; --composer:#ffffff;
@@ -363,39 +409,49 @@
 <div class="layout">
   <aside id="sidebar">
     <div class="scroll">
-      <div class="logoRow"><span class="logo">deepseek</span><span class="badge">HARNESS</span></div>
-
-      <button id="newSessionBtn" type="button">
-        <svg class="icon" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M12 5v14M5 12h14"/></svg>
-        <span id="lblNewSession">New Session</span>
-      </button>
-
-      <button class="navItem" id="navPlugins" type="button">
-        <svg class="icon" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="3.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="3.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>
-        <span id="lblPlugins">Plugins</span>
-      </button>
-      <button class="navItem" id="navAuto" type="button">
-        <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
-        <span id="lblAuto">Automatisierung</span>
-      </button>
-
-      <div class="sideLabel"><span id="lblSessions">Sessions</span>
-        <span class="icons">
-          <svg class="icon" viewBox="0 0 24 24"><path d="M21 12a8 8 0 1 1-3.2-6.4"/><path d="M21 4v5h-5"/></svg>
-        </span>
-      </div>
-      <div id="sessionList"></div>
-
-      <div class="sideLabel"><span id="lblWorkspace">Workspace</span>
-        <span class="icons">
+      <div class="sideTop">
+        <button class="iconBtn" id="sideToggle" type="button" aria-label="Seitenleiste umschalten" title="Seitenleiste">
+          <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9.5 4v16"/></svg>
+        </button>
+        <button class="iconBtn" id="sideSearch" type="button" aria-label="Chats suchen" title="Chats suchen">
           <svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-3.8-3.8"/></svg>
-        </span>
+        </button>
+        <button class="iconBtn" id="newSessionBtn" type="button" aria-label="New Session" title="New Session">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg>
+          <span id="lblNewSession" class="srOnly">New Session</span>
+        </button>
       </div>
-      <button class="wsItem" id="navWorkspace" type="button">
-        <svg class="icon" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
-        DSH Tablet
-        <span class="count"><span id="fileCount">0</span> Dateien</span>
+      <input id="sessionSearch" type="search" placeholder="Chats durchsuchen …" hidden>
+
+      <button class="bigCard" id="navPlugins" type="button">
+        <span class="bigTile green"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg></span>
+        <span class="bigTxt"><b>Skills</b><small>PLUGINS, APPS, MCP …</small></span>
       </button>
+      <button class="bigCard" id="navAuto" type="button">
+        <span class="bigTile orange"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg></span>
+        <span class="bigTxt"><b id="lblAuto">Automations</b><small>SCHEDULED WORK</small></span>
+      </button>
+
+      <div class="sideSecHead">
+        <button class="secHeadBtn" id="projHead" type="button">
+          <svg class="icon chevIco" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg><span>Projects</span>
+        </button>
+        <button class="iconBtn" id="projMore" type="button" aria-label="Neues Projekt" title="Neues Projekt">
+          <svg class="icon" viewBox="0 0 24 24" style="width:16px;height:16px"><circle cx="5" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.3" fill="currentColor" stroke="none"/></svg>
+        </button>
+      </div>
+      <div id="projectList"></div>
+      <div class="hint" style="margin:2px 11px 0"><span id="fileCount">0</span> Dateien im Workspace</div>
+
+      <div class="sideSecHead">
+        <button class="secHeadBtn closed" id="chatHead" type="button">
+          <svg class="icon chevIco" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg><span id="lblSessions">Chats</span>
+        </button>
+        <button class="iconBtn" id="chatNewBtn" type="button" aria-label="Neuer Chat" title="Neuer Chat">
+          <svg class="icon" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg>
+        </button>
+      </div>
+      <div id="chatsWrap" hidden><div id="sessionList"></div></div>
 
       <h3 id="freeSection">Kostenlos nutzen</h3>
       <a class="btn" style="width:100%;justify-content:center;text-decoration:none;box-sizing:border-box"
@@ -462,32 +518,25 @@
       <div class="row"><button id="addFile" class="btn small" type="button">+ Datei hinzufügen</button></div>
     </div>
     <div class="accountRow">
-      <span class="avatar"><svg class="icon" viewBox="0 0 24 24" style="width:16px;height:16px"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c1.2-3.2 3.9-4.8 7-4.8s5.8 1.6 7 4.8"/></svg></span>
-      <span><span class="name">DeepSeek</span><br><span class="sub">Tablet-Version · inoffiziell</span></span>
-      <span style="flex:1"></span>
-      <button id="settingsBtn" class="iconBtn" type="button" aria-label="Einstellungen öffnen" title="Einstellungen">
+      <button id="settingsBtn" class="setBtn" type="button">
         <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.4 2.7a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.5A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.5 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.4-2.7a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.5c.1-.4.2-.8.2-1.2z"/></svg>
+        <span>Settings</span>
       </button>
+      <span class="verTxt">dsh-tablet · v19.0</span>
     </div>
   </aside>
 
   <main>
+    <div class="topBar"><span id="threadTitle">Start new thread</span></div>
     <div id="chat"><div class="chatInner" id="chatInner">
-      <div class="intro" id="welcomeMsg">
-        <h1>Meet DeepSeek Harness</h1>
-        <p class="lead">Ich bin DeepSeek Harness – ein Open-Source-Agent für Alltag, Programmieren und Recherche.
-        Diese Tablet-Version läuft direkt auf deinem Android-Gerät, ganz ohne PC.</p>
-        <p style="color:#c9cfda;margin:0 0 6px">Ich kann dir helfen bei:</p>
-        <ol>
-          <li><b>Alltag</b> — Dateien organisieren, Daten analysieren, Dokumente und Präsentationen erstellen.</li>
-          <li><b>Programmieren</b> — Code schreiben, Fehler finden und beheben, Features bauen, Tests laufen lassen.</li>
-          <li><b>Recherche</b> — Informationen finden, Fakten prüfen und Quellen nennen.</li>
-          <li><b>Hintergrund-Aufgaben</b> — Skripte ausführen, Dateien stapelweise verarbeiten, Fortschritt verfolgen.</li>
-          <li><b>Plugins</b> — Fähigkeiten mit Plugins erweitern oder eigene bauen.</li>
-        </ol>
-        <p class="more">Und vieles mehr …</p>
-        <div class="setupHint"><b>Zum Start:</b> links im Menü einen OpenRouter-Key (Gratis-Modelle) oder DeepSeek-Key eintragen – oder einfach „DeepSeek Free Chat öffnen“ tippen.
-        Du kannst mir auch <b>Fotos und Dateien</b> schicken (📎 / + unten). Deine Chats bleiben als Sessions gespeichert – „New Session“ löscht nichts.</div>
+      <div class="intro hero" id="welcomeMsg">
+        <h1>Let's build<br><button id="projPick" type="button"><span id="projName">Neues Projekt (1)</span><svg class="icon" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button></h1>
+        <p id="folderPath" class="heroFolder">Selected folder: /workspace/Neues Projekt (1)</p>
+        <div class="heroBtns">
+          <button id="selFolderBtn" class="pillWhite" type="button">Select folder</button>
+          <button id="mkProjBtn" class="pillDark" type="button">Create Project</button>
+        </div>
+        <p class="heroHint">Tipp: Key links eintragen (OpenRouter gratis oder DeepSeek) – oder „DeepSeek Free Chat öffnen". Fotos/Dateien über + unten schicken.</p>
       </div>
     </div></div>
     <div id="skillsPage" hidden>
@@ -562,9 +611,10 @@
             </optgroup>
           </select>
           <select id="thinking" aria-label="Nachdenken">
-            <option value="enabled" selected>High</option>
+            <option value="enabled" selected>Medium</option>
             <option value="disabled">Off</option>
           </select>
+          <button class="chipBtn" id="skillChipBtn" type="button" title="Skills öffnen"><span>Skills</span><span class="badge" id="skillCount2" hidden></span><svg class="icon" viewBox="0 0 24 24" style="width:14px;height:14px"><path d="M6 9l6 6 6-6"/></svg></button>
           <button class="roundBtn" id="micBtn" type="button" aria-label="Spracheingabe" title="Spracheingabe">
             <svg class="icon" viewBox="0 0 24 24" style="width:17px;height:17px"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
           </button>
@@ -653,6 +703,7 @@ function titleFrom(msgs){
   const t = (first ? (first.display || first.content) : "").replace(/\s+/g, " ").trim();
   return t ? t.slice(0, 42) : "Neue Session";
 }
+var sessionSearchQ = "";
 let sessions = [];
 try { sessions = JSON.parse(localStorage.getItem(LS.sessions) || "[]"); } catch { sessions = []; }
 if (!Array.isArray(sessions)) sessions = [];
@@ -700,9 +751,12 @@ function saveCurrentChat(){
   persistSessions();
 }
 function renderSessions(){
+  $("threadTitle").textContent = messages.length ? (currentSession().title || titleFrom(messages)) : "Start new thread";
   const box = $("sessionList");
   box.innerHTML = "";
-  [...sessions].sort((a,b) => b.updatedAt - a.updatedAt).forEach(s => {
+  [...sessions].sort((a,b) => b.updatedAt - a.updatedAt)
+    .filter(s => !sessionSearchQ || (s.title || "").toLowerCase().includes(sessionSearchQ))
+    .forEach(s => {
     const row = document.createElement("button");
     row.type = "button";
     row.className = "wsItem" + (s.id === currentId ? " selected" : "");
@@ -784,9 +838,9 @@ const DEF_SET = { requireCmdEnter:false, busyMode:"queue", appearance:"dark", la
 let SET = { ...DEF_SET };
 try { Object.assign(SET, JSON.parse(localStorage.getItem("dshTablet.settings") || "{}")); } catch (e) {}
 const I18N = {
-  de: { newSession:"New Session", plugins:"Plugins", automation:"Automatisierung", sessions:"Sessions", workspace:"Workspace",
-        placeholder:"Nachricht schreiben … (@ für Dateien, / für Befehle)" },
-  en: { newSession:"New Session", plugins:"Plugins", automation:"Automations", sessions:"Sessions", workspace:"Workspace",
+  de: { newSession:"New Session", plugins:"Plugins", automation:"Automations", sessions:"Chats", workspace:"Workspace",
+        placeholder:"Type a message... (@ for files, / for skills and commands)" },
+  en: { newSession:"New Session", plugins:"Plugins", automation:"Automations", sessions:"Chats", workspace:"Workspace",
         placeholder:"Type a message... (@ for files, / for skills and commands)" }
 };
 function saveSettings(){ localStorage.setItem("dshTablet.settings", JSON.stringify(SET)); renderSettingsUI(); }
@@ -812,11 +866,10 @@ function renderSettingsUI(){
 }
 function applyLanguage(){
   const d = I18N[SET.language] || I18N.de;
-  $("lblNewSession").textContent = d.newSession;
-  $("lblPlugins").textContent = d.plugins;
-  $("lblAuto").textContent = d.automation;
-  $("lblSessions").textContent = d.sessions;
-  $("lblWorkspace").textContent = d.workspace;
+  const setTxt = (id, t) => { const el = $(id); if (el) el.textContent = t; };
+  setTxt("lblNewSession", d.newSession);
+  setTxt("lblAuto", d.automation);
+  setTxt("lblSessions", d.sessions);
   $("input").placeholder = d.placeholder;
 }
 function applySettings(){
@@ -860,7 +913,7 @@ $("setFmtResponses").onclick = () => { SET.apiFormat = "responses"; saveSettings
 $("setFmtCompletions").onclick = () => { SET.apiFormat = "completions"; saveSettings(); };
 $("settingsBtn").onclick = () => { renderSettingsUI(); $("settingsPanel").classList.add("open"); };
 $("settingsClose").onclick = () => $("settingsPanel").classList.remove("open");
-$("settingsVer").textContent = "DSH Tablet v18";
+$("settingsVer").textContent = "DSH Tablet v19";
 applySettings();
 renderSettingsUI();
 
@@ -1040,6 +1093,7 @@ function toggleSkill(name){
   activeSkills = activeSkills.includes(name) ? activeSkills.filter(x => x !== name) : [...activeSkills, name];
   localStorage.setItem("dshTablet.skills", JSON.stringify(activeSkills));
   renderSkillsList();
+  updateSkillBadge();
 }
 function renderSkillsList(){
   const box = $("skillsList"); box.innerHTML = "";
@@ -1080,6 +1134,7 @@ function installPlugin(c){
   localStorage.setItem("dshTablet.skills", JSON.stringify(activeSkills));
   systemNote("✅ Plugin installiert: " + c.name + " – seine Skills sind jetzt aktiv.");
   renderCatalog();
+  updateSkillBadge();
 }
 function openPluginModal(c){
   const isApp = c.type === "app";
@@ -1158,11 +1213,10 @@ function openSidebar(scrollToId){
 }
 function closeSidebar(){ $("sidebar").classList.remove("open"); $("scrim").classList.remove("show"); }
 $("menuBtn").onclick = () => { $("sidebar").classList.contains("open") ? closeSidebar() : openSidebar(); };
-$("scrim").onclick = closeSidebar;
+$("scrim").onclick = () => { closeSidebar(); $("settingsPanel").classList.remove("open"); };
 $("newSessionBtn").onclick = startNewSession;
 $("navPlugins").onclick = () => showSkillsPage();
 $("navAuto").onclick = () => openSidebar("apiSection");
-$("navWorkspace").onclick = () => openSidebar("filesSection");
 $("showKey").onclick = () => { const f = $("apiKey"); f.type = f.type === "password" ? "text" : "password"; };
 $("saveKey").onclick = () => {
   localStorage.setItem(LS.key, $("apiKey").value.trim());
@@ -1953,6 +2007,103 @@ function appendSummary(bubbleEl, created, failures, pageUrl){
   if (tEl) tEl.innerHTML = renderMD(last.content);
 }
 let shellCwd = localStorage.getItem("dshTablet.shellCwd") || "";
+// ================= Projekte (Startseite wie im Foto) =================
+let projects = [];
+try { projects = JSON.parse(localStorage.getItem("dshTablet.projects") || "[]"); } catch (e) {}
+if (!Array.isArray(projects) || !projects.length) projects = [{ name: "Neues Projekt (1)", path: "Neues Projekt (1)" }];
+let currentProject = projects.find(p => p.path === shellCwd) || projects[0];
+function persistProjects(){ localStorage.setItem("dshTablet.projects", JSON.stringify(projects)); }
+function renderProjects(){
+  const box = $("projectList"); if (!box) return;
+  box.innerHTML = "";
+  projects.forEach(p => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "wsItem" + (p === currentProject ? " selected" : "");
+    b.dataset.path = p.path;
+    const ic = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    ic.setAttribute("class", "icon"); ic.setAttribute("viewBox", "0 0 24 24");
+    ic.innerHTML = '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>';
+    const s = document.createElement("span"); s.className = "sTitle"; s.textContent = p.name;
+    b.append(ic, s);
+    b.onclick = () => selectProject(p);
+    box.appendChild(b);
+  });
+  $("projName").textContent = currentProject.name;
+  $("folderPath").textContent = "Selected folder: /workspace/" + currentProject.path;
+}
+function selectProject(p){
+  currentProject = p;
+  shellCwd = p.path;
+  localStorage.setItem("dshTablet.shellCwd", shellCwd);
+  if (!files[p.path + "/"]) files[p.path + "/"] = { content: "", savedAt: Date.now() };
+  persistFiles(); renderFiles(); renderProjects();
+  const tp = $("termPrompt"); if (tp) tp.textContent = termPromptText();
+}
+function createProject(name){
+  const clean = String(name || "").trim().replace(/^\/+|\/+$/g, "");
+  if (!clean) return;
+  let p = projects.find(x => x.path === clean);
+  if (!p) { p = { name: clean.split("/").pop(), path: clean }; projects.push(p); persistProjects(); }
+  selectProject(p);
+}
+$("selFolderBtn").onclick = () => {
+  const v = prompt("Pfad zum Ordner (z. B. meine-app oder kunde/webseite):");
+  if (v) createProject(v);
+};
+$("mkProjBtn").onclick = () => { const v = prompt("Name des neuen Projekts:"); if (v) createProject(v); };
+$("projPick").onclick = () => {
+  openModal("Projekt wählen", body => {
+    projects.forEach(p => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "wsItem" + (p === currentProject ? " selected" : "");
+      b.textContent = p.name + "  ·  /workspace/" + p.path;
+      b.onclick = () => { selectProject(p); $("modal").hidden = true; };
+      body.appendChild(b);
+    });
+    const nb = document.createElement("button");
+    nb.type = "button"; nb.className = "btn small"; nb.textContent = "Neues Projekt erstellen …";
+    nb.style.marginTop = "10px";
+    nb.onclick = () => { $("modal").hidden = true; const v = prompt("Name des neuen Projekts:"); if (v) createProject(v); };
+    body.appendChild(nb);
+  });
+};
+$("projHead").onclick = () => { const l = $("projectList"); l.hidden = !l.hidden; $("projHead").classList.toggle("closed", l.hidden); };
+$("chatHead").onclick = () => { const w = $("chatsWrap"); w.hidden = !w.hidden; $("chatHead").classList.toggle("closed", w.hidden); };
+$("chatNewBtn").onclick = startNewSession;
+$("projMore").onclick = () => { const v = prompt("Name des neuen Projekts:"); if (v) createProject(v); };
+$("sideToggle").onclick = () => {
+  if (window.innerWidth <= 899) closeSidebar();
+  else document.body.classList.toggle("sideClosed");
+};
+$("sideSearch").onclick = () => {
+  const q = $("sessionSearch");
+  q.hidden = !q.hidden;
+  if (!q.hidden) { $("chatsWrap").hidden = false; $("chatHead").classList.remove("closed"); q.focus(); }
+};
+$("sessionSearch").addEventListener("input", e => { sessionSearchQ = e.target.value.trim().toLowerCase(); renderSessions(); });
+function openAutomations(){
+  openModal("Automations", body => {
+    const d = document.createElement("p");
+    d.textContent = "Geplante Aufgaben sind in dieser Version noch nicht eingebaut. Die App kann aber automatisch testen, reparieren, bauen und veröffentlichen:";
+    body.appendChild(d);
+    [["autoFix", "Automatisch testen & Fehler reparieren"], ["autoPublish", "Automatisch bauen & veröffentlichen"]].forEach(([id, label]) => {
+      const row = document.createElement("div"); row.className = "skillRow";
+      const lbl = document.createElement("span"); lbl.className = "lbl"; lbl.textContent = label;
+      const sw = document.createElement("button");
+      sw.type = "button"; sw.className = "sw" + ($(id).checked ? " on" : ""); sw.setAttribute("role", "switch");
+      sw.onclick = () => { const cb = $(id); cb.checked = !cb.checked; cb.dispatchEvent(new Event("change")); sw.classList.toggle("on", cb.checked); };
+      row.append(lbl, sw); body.appendChild(row);
+    });
+  });
+}
+$("navAuto").onclick = openAutomations;
+function updateSkillBadge(){
+  const b = $("skillCount2");
+  if (b) { b.hidden = !activeSkills.length; b.textContent = activeSkills.length; }
+}
+$("skillChipBtn").onclick = () => showSkillsPage();
+renderProjects();
+updateSkillBadge();
 function splitShell(line){
   const tokens = []; let cur = "", q = null, has = false;
   const push = () => { tokens.push(cur); cur = ""; has = false; };
@@ -2816,7 +2967,7 @@ $("input").addEventListener("keydown", e => {
     e.preventDefault(); $("composer").requestSubmit();
   }
 });
-$("input").addEventListener("input", e => { e.target.style.height = "auto"; e.target.style.height = Math.min(150, e.target.scrollHeight) + "px"; });
+$("input").addEventListener("input", e => { e.target.style.height = "auto"; e.target.style.height = Math.min(150, e.target.scrollHeight) + "px"; $("composer").classList.toggle("hasText", !!e.target.value.trim()); });
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(()=>{}));
