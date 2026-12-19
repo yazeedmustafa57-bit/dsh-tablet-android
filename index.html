@@ -252,6 +252,88 @@
   .spin{display:inline-block;width:12px;height:12px;border:2px solid #333842;border-top-color:var(--accent);
     border-radius:50%;animation:rot .7s linear infinite;flex:0 0 auto}
   @keyframes rot{to{transform:rotate(360deg)}}
+
+  /* Einstellungen, Plus-Menü, Skills-Seite, helle Ansicht, Chat-Breite */
+  :root[data-theme="light"]{
+    --bg:#f4f5f7; --sidebar1:#ffffff; --sidebar2:#eef0f3; --panel:#ffffff; --composer:#ffffff;
+    --line:#d8dce3; --text:#171a1f; --muted:#5b6470; --faint:#8a929e;
+    --hover:rgba(0,0,0,.05); --selected:#e2e6ee; --bubble:#e8eaf0;
+  }
+  [data-theme="light"] .intro .lead,[data-theme="light"] .intro ol,[data-theme="light"] .intro .more{color:#3d454f}
+  [data-theme="light"] .setupHint{background:#ffffff}
+  [data-theme="light"] .msg pre{background:#eceef2}
+  [data-theme="light"] .toolCard,[data-theme="light"] .stepCard{background:#ffffff}
+  [data-theme="light"] .toolCard pre,[data-theme="light"] .stepCard li.phase .pOut{background:#eef0f3;color:#242a33}
+  [data-theme="light"] aside input[type=text],[data-theme="light"] aside input[type=password],[data-theme="light"] aside input[type=url],
+  [data-theme="light"] aside textarea,[data-theme="light"] aside select{background:#ffffff}
+  [data-theme="light"] #composer{box-shadow:0 8px 24px rgba(20,30,50,.12)}
+  [data-theme="light"] .warn{background:#fdf3e3}
+  [data-theme="light"] .chips button{background:#ffffff}
+  body.w-wide .chatInner,body.w-wide .composerInner{max-width:1080px}
+  body.w-narrow .chatInner,body.w-narrow .composerInner{max-width:640px}
+  .iconBtn{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;color:var(--muted);flex:none}
+  .iconBtn:hover{background:var(--hover);color:var(--text)}
+  #micBtn.rec{background:#7f2b33;color:#fff;border-color:#7f2b33}
+  #settingsPanel{position:fixed;left:0;top:0;bottom:0;width:min(324px,90vw);z-index:80;
+    background:linear-gradient(180deg,var(--sidebar1),var(--sidebar2));border-right:1px solid var(--line);
+    transform:translateX(-104%);transition:transform .22s ease;overflow-y:auto;padding:14px 16px;
+    padding-top:max(14px,env(safe-area-inset-top));box-shadow:0 0 60px rgba(0,0,0,.5)}
+  #settingsPanel.open{transform:none}
+  .setHead{display:flex;align-items:center;gap:10px;padding:2px 2px 12px;font-size:16px}
+  .setRow{display:flex;align-items:center;gap:10px;padding:11px 2px;border-bottom:1px solid rgba(127,140,160,.14);font-size:14px}
+  .setRow .lbl{flex:1;color:#d6dbe4}
+  [data-theme="light"] .setRow .lbl{color:#242a33}
+  .setRow .lbl small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+  .setRow select{background:#121419;border:1px solid var(--line);color:var(--text);border-radius:9px;padding:7px 9px;font:inherit;font-size:13px;max-width:152px;min-height:36px}
+  .setRow input[type=password]{flex:1;min-width:0;background:#121419;border:1px solid var(--line);color:var(--text);border-radius:9px;padding:8px 10px;font:inherit;font-size:13px;min-height:38px}
+  .sw{width:42px;height:24px;border-radius:99px;background:#3a3c41;position:relative;flex:none;border:0}
+  .sw.on{background:var(--ok,#3ddc97)}
+  .sw::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .15s}
+  .sw.on::after{left:21px}
+  .seg{display:inline-flex;background:#121419;border:1px solid var(--line);border-radius:10px;padding:2px;gap:2px;flex:none}
+  .seg button{padding:6px 11px;border-radius:8px;font-size:12.5px;color:var(--muted);min-height:32px}
+  .seg button.on{background:var(--selected);color:var(--text)}
+  .seg button:disabled{opacity:.4}
+  #plusMenu{position:absolute;left:14px;bottom:calc(100% + 8px);width:min(330px,92vw);background:#1d1f24;
+    border:1px solid #33363e;border-radius:16px;padding:8px;box-shadow:0 18px 50px rgba(0,0,0,.55);z-index:70}
+  #plusMenu[hidden]{display:none}
+  [data-theme="light"] #plusMenu{background:#ffffff}
+  .pmItem{display:flex;align-items:center;gap:11px;width:100%;padding:11px;border-radius:10px;font-size:14.5px;text-align:left;color:#e5e8ee;min-height:44px}
+  [data-theme="light"] .pmItem{color:#242a33}
+  .pmItem:hover{background:var(--hover)}
+  .pmRow{display:flex;align-items:center;gap:10px;padding:10px 11px;font-size:14.5px}
+  .pmRow .lbl{flex:1;color:#d6dbe4}
+  [data-theme="light"] .pmRow .lbl{color:#242a33}
+  .pmRow .lbl small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+  .pmSep{border-top:1px solid #2c2f36;margin:6px 4px}
+  #skillsPage{flex:1;overflow:auto;padding:22px 20px 34px;min-height:0}
+  #skillsPage[hidden]{display:none}
+  .skHead{display:flex;align-items:center;gap:12px;max-width:1080px;margin:0 auto}
+  .skIcon{width:44px;height:44px;border-radius:50%;background:#2f9e6f;display:grid;place-items:center;color:#fff;flex:none}
+  .skHead h1{font-size:23px;font-weight:650;letter-spacing:-.02em;margin:0}
+  .skSub{color:var(--muted);margin:8px auto 16px;max-width:1080px;font-size:14.5px}
+  .skTabs{display:flex;gap:4px;background:#121419;border:1px solid var(--line);border-radius:13px;padding:4px;max-width:1080px;margin:0 auto 14px}
+  .skTabs button{flex:1;padding:9px;border-radius:9px;color:var(--muted);font-size:14px;min-height:40px}
+  .skTabs button.on{background:var(--selected);color:var(--text)}
+  .skTools{display:flex;gap:8px;max-width:1080px;margin:0 auto 16px;flex-wrap:wrap;align-items:center}
+  .skTools input{flex:1;min-width:180px;background:#121419;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:10px 12px;font:inherit;font-size:14px;min-height:42px}
+  #pluginGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(255px,1fr));gap:14px;max-width:1080px;margin:0 auto}
+  .pCard{text-align:left;background:#14161a;border:1px solid var(--line);border-radius:16px;padding:15px;
+    display:flex;flex-direction:column;gap:7px;min-height:152px;color:var(--text)}
+  .pCard:hover{border-color:#3d4149;background:#171a20}
+  [data-theme="light"] .pCard{background:#ffffff}
+  .pTop{display:flex;gap:11px;align-items:center}
+  .pTile{width:42px;height:42px;border-radius:11px;display:grid;place-items:center;font-weight:800;color:#fff;font-size:16px;flex:none}
+  .pName{font-weight:650;font-size:15.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pPub{color:var(--muted);font-size:12.5px}
+  .pDesc{color:var(--muted);font-size:13.5px;line-height:1.5;flex:1}
+  .pTags{display:flex;gap:6px;flex-wrap:wrap}
+  .tag{font-size:11px;border:1px solid var(--line);border-radius:7px;padding:2px 8px;color:#c3cad4;background:#1b1e24}
+  [data-theme="light"] .tag{background:#eef0f3;color:#3d454f}
+  .installedBadge{margin-left:auto;color:#4ade80;font-size:12px;font-weight:700;flex:none}
+  .skillRow{display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid rgba(127,140,160,.14);max-width:1080px;margin:0 auto}
+  .skillRow .lbl{flex:1}
+  .skillRow .lbl small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
   .stepCard ol.phases{padding-left:0}
   .stepCard li.phase{display:flex;flex-wrap:wrap;align-items:baseline;gap:9px}
   .stepCard li.phase.pending{opacity:.42}
@@ -285,26 +367,26 @@
 
       <button id="newSessionBtn" type="button">
         <svg class="icon" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M12 5v14M5 12h14"/></svg>
-        New Session
+        <span id="lblNewSession">New Session</span>
       </button>
 
       <button class="navItem" id="navPlugins" type="button">
         <svg class="icon" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="3.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="3.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>
-        Plugins
+        <span id="lblPlugins">Plugins</span>
       </button>
       <button class="navItem" id="navAuto" type="button">
         <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
-        Automatisierung
+        <span id="lblAuto">Automatisierung</span>
       </button>
 
-      <div class="sideLabel"><span>Sessions</span>
+      <div class="sideLabel"><span id="lblSessions">Sessions</span>
         <span class="icons">
           <svg class="icon" viewBox="0 0 24 24"><path d="M21 12a8 8 0 1 1-3.2-6.4"/><path d="M21 4v5h-5"/></svg>
         </span>
       </div>
       <div id="sessionList"></div>
 
-      <div class="sideLabel"><span>Workspace</span>
+      <div class="sideLabel"><span id="lblWorkspace">Workspace</span>
         <span class="icons">
           <svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-3.8-3.8"/></svg>
         </span>
@@ -382,6 +464,10 @@
     <div class="accountRow">
       <span class="avatar"><svg class="icon" viewBox="0 0 24 24" style="width:16px;height:16px"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c1.2-3.2 3.9-4.8 7-4.8s5.8 1.6 7 4.8"/></svg></span>
       <span><span class="name">DeepSeek</span><br><span class="sub">Tablet-Version · inoffiziell</span></span>
+      <span style="flex:1"></span>
+      <button id="settingsBtn" class="iconBtn" type="button" aria-label="Einstellungen öffnen" title="Einstellungen">
+        <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.4 2.7a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.5A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.5 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.4-2.7a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.5c.1-.4.2-.8.2-1.2z"/></svg>
+      </button>
     </div>
   </aside>
 
@@ -404,9 +490,48 @@
         Du kannst mir auch <b>Fotos und Dateien</b> schicken (📎 / + unten). Deine Chats bleiben als Sessions gespeichert – „New Session“ löscht nichts.</div>
       </div>
     </div></div>
+    <div id="skillsPage" hidden>
+      <div class="skHead">
+        <button id="skillsBack" class="iconBtn" type="button" aria-label="Zurück zum Chat">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M20 12H5M11 6l-6 6 6 6"/></svg>
+        </button>
+        <span class="skIcon"><svg viewBox="0 0 24 24" style="width:22px;height:22px;stroke:#fff;fill:none;stroke-width:1.9;stroke-linejoin:round"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg></span>
+        <h1>Skills</h1>
+        <span style="flex:1"></span>
+        <button id="skillsRefresh" class="btn small" type="button">Refresh</button>
+      </div>
+      <p class="skSub">Plugins lassen Codex so arbeiten, wie du willst.</p>
+      <div class="skTabs">
+        <button data-tab="plugins" class="on" type="button">Plugins</button>
+        <button data-tab="apps" type="button">Apps</button>
+        <button data-tab="skills" type="button">Skills</button>
+      </div>
+      <div class="skTools" id="skToolsRow">
+        <input id="pluginSearch" type="search" placeholder="Plugins suchen …">
+        <span class="seg sortBtns">
+          <button data-sort="popular" class="on" type="button">Popular</button>
+          <button data-sort="az" type="button">A–Z</button>
+          <button data-sort="date" type="button">Date</button>
+        </span>
+      </div>
+      <div id="pluginGrid"></div>
+      <div id="skillsList" hidden></div>
+    </div>
     <button id="jumpBtn" type="button" hidden>↓ Neue Antworten</button>
 
     <div class="composerWrap"><div class="composerInner">
+      <div id="plusMenu" hidden>
+        <button class="pmItem" data-act="files" type="button">Fotos &amp; Dateien hinzufügen</button>
+        <button class="pmItem" data-act="folder" type="button">Ordner hinzufügen</button>
+        <button class="pmItem" data-act="camera" type="button">Foto machen</button>
+        <div class="pmSep"></div>
+        <div class="pmRow"><span class="lbl">Senden während Arbeit<small>Steer = sofort eingreifen · Queue = danach senden</small></span>
+          <span class="seg"><button id="pmBusySteer" type="button">Steer</button><button id="pmBusyQueue" class="on" type="button">Queue</button></span>
+        </div>
+        <div class="pmRow"><span class="lbl">Plan-Modus<small>Erst Plan zeigen, dann machen</small></span>
+          <button class="sw" id="pmPlan" type="button" role="switch" aria-checked="false"></button>
+        </div>
+      </div>
       <div id="mentionBox" hidden></div>
       <div class="chips" id="chips"></div>
       <form id="composer">
@@ -440,6 +565,9 @@
             <option value="enabled" selected>High</option>
             <option value="disabled">Off</option>
           </select>
+          <button class="roundBtn" id="micBtn" type="button" aria-label="Spracheingabe" title="Spracheingabe">
+            <svg class="icon" viewBox="0 0 24 24" style="width:17px;height:17px"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+          </button>
           <button id="sendBtn" type="submit" aria-label="Senden">
             <svg viewBox="0 0 24 24"><path d="M12 19V5M5.5 11.5L12 5l6.5 6.5"/></svg>
           </button>
@@ -457,6 +585,41 @@
   <div class="termInputRow"><span id="termPrompt">$</span><input id="termIn" autocomplete="off" autocapitalize="none" placeholder="Befehl eingeben, z. B. ls oder python test.py"></div>
 </div>
 
+<div id="settingsPanel">
+  <div class="setHead">
+    <button id="settingsClose" class="iconBtn" type="button" aria-label="Einstellungen schließen">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+    <b>Einstellungen</b>
+    <span style="margin-left:auto;color:var(--faint);font-size:12px" id="settingsVer">DSH Tablet</span>
+  </div>
+  <div class="setRow"><span class="lbl">⌘ + Enter zum Senden nötig<small>Sonst sendet Enter und Shift+Enter macht eine neue Zeile</small></span>
+    <button class="sw" id="setRequireEnter" type="button" role="switch" aria-checked="false"></button></div>
+  <div class="setRow"><span class="lbl">Wenn beschäftigt, senden als<small>Queue = danach · Steer = sofort eingreifen</small></span>
+    <span class="seg"><button id="setBusySteer" type="button">Steer</button><button id="setBusyQueue" class="on" type="button">Queue</button></span></div>
+  <div class="setRow"><span class="lbl">Aussehen</span>
+    <select id="setAppearance"><option value="system">System</option><option value="dark">Dunkel</option><option value="light">Hell</option></select></div>
+  <div class="setRow"><span class="lbl">Sprache der Oberfläche</span>
+    <select id="setLanguage"><option value="de">Deutsch</option><option value="en">English</option></select></div>
+  <div class="setRow"><span class="lbl">Chat-Breite</span>
+    <select id="setChatWidth"><option value="standard">Standard</option><option value="wide">Breit</option><option value="narrow">Schmal</option></select></div>
+  <div class="setRow"><span class="lbl">Tippen schaltet Diktat an/aus<small>Sonst: gedrückt halten zum Sprechen</small></span>
+    <button class="sw on" id="setDictToggle" type="button" role="switch" aria-checked="true"></button></div>
+  <div class="setRow"><span class="lbl">Diktat automatisch senden</span>
+    <button class="sw" id="setDictAuto" type="button" role="switch" aria-checked="false"></button></div>
+  <div class="setRow"><span class="lbl">Anbieter</span>
+    <select id="setProvider"><option value="openrouter">OpenRouter</option><option value="deepseek">DeepSeek</option></select></div>
+  <div class="setRow" style="flex-wrap:wrap"><span class="lbl" id="setKeyLabel">OpenRouter API-Key</span>
+    <a id="setKeyLink" href="https://openrouter.ai/keys" target="_blank" rel="noopener" style="font-size:13px">Key erstellen</a></div>
+  <div class="setRow"><input id="setKeyInput" type="password" autocomplete="off" placeholder="sk-or-…">
+    <button class="btn small" id="setKeySave" type="button">Setzen</button></div>
+  <div class="setRow"><span class="lbl">API-Format<small>Nur OpenRouter</small></span>
+    <span class="seg"><button id="setFmtResponses" type="button">Responses</button><button id="setFmtCompletions" class="on" type="button">Completions</button></span></div>
+  <div class="setRow"><span class="lbl">Diktier-Sprache</span>
+    <select id="setDictLang"><option value="auto">Auto-Erkennung</option><option value="de-DE">Deutsch</option><option value="en-US">English</option><option value="tr-TR">Türkçe</option><option value="ar-SA">العربية</option></select></div>
+  <p class="hint" style="padding:4px 2px 0">Keys bleiben nur auf diesem Tablet. Die ausführlichen Key-Felder findest du auch links in der Seitenleiste.</p>
+</div>
+
 <div id="modal" class="modal" hidden>
   <div class="modalCard">
     <div class="modalHead"><b id="modalTitle"></b><button id="modalClose" type="button" aria-label="Schließen">×</button></div>
@@ -466,6 +629,7 @@
 
 <input type="file" id="fileInput" multiple hidden
        accept="image/*,.txt,.md,.csv,.json,.py,.js,.ts,.html,.css,.xml,.yaml,.yml,.sh,.java,.kt,.log">
+<input type="file" id="cameraInput" accept="image/*" capture="environment" hidden>
 
 <script>
 "use strict";
@@ -613,6 +777,376 @@ function updateThinkingState(){
 }
 updateThinkingState();
 
+// ================= Einstellungen (Panel wie in Codex) =================
+const DEF_SET = { requireCmdEnter:false, busyMode:"queue", appearance:"dark", language:"de",
+                  chatWidth:"standard", dictToggle:true, dictAutoSend:false, dictLang:"auto",
+                  provider:"openrouter", apiFormat:"completions", planMode:false };
+let SET = { ...DEF_SET };
+try { Object.assign(SET, JSON.parse(localStorage.getItem("dshTablet.settings") || "{}")); } catch (e) {}
+const I18N = {
+  de: { newSession:"New Session", plugins:"Plugins", automation:"Automatisierung", sessions:"Sessions", workspace:"Workspace",
+        placeholder:"Nachricht schreiben … (@ für Dateien, / für Befehle)" },
+  en: { newSession:"New Session", plugins:"Plugins", automation:"Automations", sessions:"Sessions", workspace:"Workspace",
+        placeholder:"Type a message... (@ for files, / for skills and commands)" }
+};
+function saveSettings(){ localStorage.setItem("dshTablet.settings", JSON.stringify(SET)); renderSettingsUI(); }
+function switchEl(id, on){ const el = $(id); if (!el) return; el.classList.toggle("on", !!on); el.setAttribute("aria-checked", on ? "true" : "false"); }
+function renderSettingsUI(){
+  switchEl("setRequireEnter", SET.requireCmdEnter);
+  switchEl("setDictToggle", SET.dictToggle);
+  switchEl("setDictAuto", SET.dictAutoSend);
+  switchEl("pmPlan", SET.planMode);
+  const steer = SET.busyMode === "steer";
+  $("setBusySteer").classList.toggle("on", steer); $("setBusyQueue").classList.toggle("on", !steer);
+  $("pmBusySteer").classList.toggle("on", steer); $("pmBusyQueue").classList.toggle("on", !steer);
+  $("setAppearance").value = SET.appearance; $("setLanguage").value = SET.language;
+  $("setChatWidth").value = SET.chatWidth; $("setProvider").value = SET.provider; $("setDictLang").value = SET.dictLang;
+  const isOR = SET.provider === "openrouter";
+  $("setKeyLabel").textContent = isOR ? "OpenRouter API-Key" : "DeepSeek API-Key";
+  $("setKeyLink").href = isOR ? "https://openrouter.ai/keys" : "https://platform.deepseek.com/api_keys";
+  $("setKeyInput").placeholder = isOR ? "sk-or-…" : "sk-…";
+  $("setKeyInput").value = isOR ? $("orKey").value : $("apiKey").value;
+  $("setFmtResponses").classList.toggle("on", SET.apiFormat === "responses");
+  $("setFmtCompletions").classList.toggle("on", SET.apiFormat === "completions");
+  $("setFmtResponses").disabled = !isOR; $("setFmtCompletions").disabled = !isOR;
+}
+function applyLanguage(){
+  const d = I18N[SET.language] || I18N.de;
+  $("lblNewSession").textContent = d.newSession;
+  $("lblPlugins").textContent = d.plugins;
+  $("lblAuto").textContent = d.automation;
+  $("lblSessions").textContent = d.sessions;
+  $("lblWorkspace").textContent = d.workspace;
+  $("input").placeholder = d.placeholder;
+}
+function applySettings(){
+  const prefersDark = window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches;
+  const theme = SET.appearance === "system" ? (prefersDark ? "dark" : "light") : SET.appearance;
+  document.documentElement.dataset.theme = theme;
+  document.body.classList.toggle("w-wide", SET.chatWidth === "wide");
+  document.body.classList.toggle("w-narrow", SET.chatWidth === "narrow");
+  applyLanguage();
+}
+if (window.matchMedia) matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", () => { if (SET.appearance === "system") applySettings(); });
+function setBusyMode(v){ SET.busyMode = v; saveSettings(); }
+$("setRequireEnter").onclick = () => { SET.requireCmdEnter = !SET.requireCmdEnter; saveSettings(); };
+$("setDictToggle").onclick = () => { SET.dictToggle = !SET.dictToggle; saveSettings(); };
+$("setDictAuto").onclick = () => { SET.dictAutoSend = !SET.dictAutoSend; saveSettings(); };
+$("setBusySteer").onclick = () => setBusyMode("steer");
+$("setBusyQueue").onclick = () => setBusyMode("queue");
+$("pmBusySteer").onclick = () => setBusyMode("steer");
+$("pmBusyQueue").onclick = () => setBusyMode("queue");
+$("pmPlan").onclick = () => {
+  SET.planMode = !SET.planMode; saveSettings();
+  systemNote(SET.planMode ? "📋 Plan-Modus an – ich zeige dir erst einen Plan, dann geht es los." : "Plan-Modus aus.");
+};
+$("setAppearance").addEventListener("change", e => { SET.appearance = e.target.value; saveSettings(); applySettings(); });
+$("setLanguage").addEventListener("change", e => { SET.language = e.target.value; saveSettings(); applySettings(); });
+$("setChatWidth").addEventListener("change", e => { SET.chatWidth = e.target.value; saveSettings(); applySettings(); });
+$("setDictLang").addEventListener("change", e => { SET.dictLang = e.target.value; saveSettings(); });
+$("setProvider").addEventListener("change", e => {
+  SET.provider = e.target.value;
+  const opt = [...$("model").options].find(o => o.value.startsWith(SET.provider + "|"));
+  if (opt) { $("model").value = opt.value; savedModel = opt.value; localStorage.setItem(LS.model, opt.value); }
+  updateThinkingState(); saveSettings();
+});
+$("setKeySave").onclick = () => {
+  const v = $("setKeyInput").value.trim();
+  if (SET.provider === "openrouter") { localStorage.setItem(LS.orKey, v); $("orKey").value = v; }
+  else { localStorage.setItem(LS.key, v); $("apiKey").value = v; }
+  systemNote("🔑 " + (SET.provider === "openrouter" ? "OpenRouter" : "DeepSeek") + "-Key gespeichert");
+};
+$("setFmtResponses").onclick = () => { SET.apiFormat = "responses"; saveSettings(); };
+$("setFmtCompletions").onclick = () => { SET.apiFormat = "completions"; saveSettings(); };
+$("settingsBtn").onclick = () => { renderSettingsUI(); $("settingsPanel").classList.add("open"); };
+$("settingsClose").onclick = () => $("settingsPanel").classList.remove("open");
+$("settingsVer").textContent = "DSH Tablet v18";
+applySettings();
+renderSettingsUI();
+
+// ================= Spracheingabe (Diktat) =================
+let recObj = null;
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (!SR) $("micBtn").style.display = "none";
+function startDictation(){
+  if (!SR || recObj) return;
+  recObj = new SR();
+  recObj.lang = SET.dictLang === "auto" ? (navigator.language || "de-DE") : SET.dictLang;
+  recObj.interimResults = true; recObj.continuous = true;
+  const base = $("input").value ? $("input").value.replace(/\s*$/, " ") : "";
+  recObj.onresult = e => {
+    let t = ""; for (const r of e.results) t += r[0].transcript;
+    $("input").value = base + t;
+    $("input").dispatchEvent(new Event("input"));
+  };
+  recObj.onend = () => {
+    recObj = null; $("micBtn").classList.remove("rec");
+    if (SET.dictAutoSend && $("input").value.trim() && !controller) $("composer").requestSubmit();
+  };
+  recObj.onerror = ev => { showError("Mikrofon: " + ev.error); };
+  $("micBtn").classList.add("rec");
+  try { recObj.start(); } catch (e) {}
+}
+function stopDictation(){ if (recObj) { try { recObj.stop(); } catch (e) {} } }
+$("micBtn").addEventListener("click", () => { if (SET.dictToggle) { recObj ? stopDictation() : startDictation(); } });
+$("micBtn").addEventListener("pointerdown", () => { if (!SET.dictToggle) startDictation(); });
+$("micBtn").addEventListener("pointerup", () => { if (!SET.dictToggle) stopDictation(); });
+$("micBtn").addEventListener("pointerleave", () => { if (!SET.dictToggle) stopDictation(); });
+
+// ================= Plus-Menü =================
+$("plusBtn").onclick = e => {
+  e.stopPropagation();
+  const m = $("plusMenu");
+  m.hidden = !m.hidden;
+  if (!m.hidden) renderSettingsUI();
+};
+document.addEventListener("click", e => {
+  const m = $("plusMenu");
+  if (!m.hidden && !e.target.closest("#plusMenu") && !e.target.closest("#plusBtn")) m.hidden = true;
+});
+$("plusMenu").addEventListener("click", e => {
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  const act = b.dataset.act;
+  $("plusMenu").hidden = true;
+  if (act === "files") $("fileInput").click();
+  else if (act === "camera") $("cameraInput").click();
+  else if (act === "folder") {
+    const v = prompt("Ordnername (z. B. meine-app):");
+    if (v) {
+      const p = v.trim().replace(/^\/+|\/+$/g, "");
+      if (p) {
+        files[p + "/"] = { content: "", savedAt: Date.now() };
+        shellCwd = p; localStorage.setItem("dshTablet.shellCwd", p);
+        persistFiles(); renderFiles();
+        $("termPrompt").textContent = termPromptText();
+        systemNote("📁 Ordner geöffnet: " + p);
+      }
+    }
+  }
+});
+$("cameraInput").addEventListener("change", async e => {
+  for (const f of e.target.files) await readAttachment(f);
+  e.target.value = ""; renderAttachments();
+});
+
+// ================= Skills & Apps (Plugin-Marktplatz) =================
+let installedPlugins = [], activeSkills = [];
+try { installedPlugins = JSON.parse(localStorage.getItem("dshTablet.plugins") || "[]"); } catch (e) {}
+try { activeSkills = JSON.parse(localStorage.getItem("dshTablet.skills") || "[]"); } catch (e) {}
+const BUILTIN_SKILLS = [
+  { name: "webseite-bauen", desc: "Webseiten sauber bauen" },
+  { name: "code-review", desc: "Code prüfen" }
+];
+const SKILL_TEXTS = {
+  "Frontend App Builder": "Baue vollständige, sofort lauffähige Web-Apps: saubere Struktur, mobilfreundlich, alle Buttons funktionieren, keine Platzhalter.",
+  "Frontend Testing": "Teste die Seite wirklich: lade sie, klicke alle interaktiven Elemente durch, prüfe die Konsole auf Fehler.",
+  "Debugging": "Bei Fehlern: Fehlermeldung genau lesen, kleinste Ursache fixen, danach erneut testen.",
+  "React Best Practices": "React-Code: Komponenten klein und klar halten, State zentral verwalten, keine Seiteneffekte im Render.",
+  "shadcn/ui": "Design im shadcn/ui-Stil: neutrale Farben, klare Abstände, einheitliche Komponenten (Buttons, Karten, Formulare).",
+  "Stripe Best Practices": "Zahlungen nur mit Test-Keys/Service simulieren, niemals echte Kartendaten im Frontend, Beträge immer serverseitig prüfen.",
+  "Supabase Postgres Best Practices": "SQL sicher schreiben (kein String-Zusammenbau), Row-Level-Security aktivieren, keine Secrets im Frontend.",
+  "webseite-bauen": "Baue Webseiten sauber: semantisches HTML, Mobil-Design, getestete Funktionen, schöne Farben und Abstände.",
+  "code-review": "Prüfe Code auf Fehler, Sicherheit und Lesbarkeit. Nenne konkrete Stellen und liefere konkrete Fixes."
+};
+const APP_SLUGS = new Set(["github","gmail","slack","notion","figma","linear","google-drive","google-calendar",
+  "outlook-email","outlook-calendar","sharepoint","teams","dropbox","airtable","atlassian-rovo","clickup",
+  "monday-com","canva","shopify","stripe","zoom","datadog","sentry","posthog","vercel","cloudflare","supabase"]);
+const PLUGIN_META = {
+  "build-web-apps": { name:"Build Web Apps", desc:"Build web apps with frontend asset design, browser testing, UI components, payments, and database guidance.", cats:["Developer Tools"], caps:["Interactive","Read","Write"], skills:["Frontend App Builder","Frontend Testing","Debugging","React Best Practices","shadcn/ui","Stripe Best Practices","Supabase Postgres Best Practices"], color:"#2563eb" },
+  "build-web-data-visualization": { name:"Build Web Data Visualization", desc:"Design, build, test, and export web data visualizations", cats:["Developer Tools"], caps:["Interactive","Read"], color:"#0e7490" },
+  "game-studio": { name:"Game Studio", desc:"Design, prototype, and ship browser games", cats:["Developer Tools"], caps:["Interactive","Write"], color:"#7c3aed" },
+  "github": { name:"GitHub", desc:"Triage PRs, issues, CI, and publish flows", cats:["Developer Tools"], caps:["Interactive","Write"] },
+  "life-science-research": { name:"Life Science Research", desc:"General life-sciences research with routing, evidence synthesis, and optional parallel subagent analysis", cats:["Education & Research"], caps:["Interactive","Read"], color:"#dc2626" },
+  "ngs-analysis": { name:"Life Sciences NGS Analysis", desc:"Guided NGS routing and local execution for sequencing analysis", cats:["Education & Research"], caps:["Interactive","Read"] },
+  "product-design": { name:"Product Design", desc:"Explore and prototype ideas", cats:["Creativity"], caps:["Interactive","Read"], color:"#9333ea" },
+  "zotero": { name:"Zotero", desc:"Find papers and add citations from Zotero", cats:["Education & Research"], caps:["Interactive","Read"], color:"#dc2626" },
+  "sentry": { name:"Sentry", desc:"Inspect recent Sentry issues and events", cats:["Developer Tools"], caps:["Read"] },
+  "test-android-apps": { name:"Test Android Apps", desc:"Reproduce issues, inspect UI, and capture performance evidence from Android emulators", cats:["Developer Tools"], caps:["Interactive","Write"], color:"#059669" },
+  "build-ios-apps": { name:"Build iOS Apps", desc:"iOS-Apps bauen, testen und ausliefern", cats:["Developer Tools"], caps:["Interactive","Write"], color:"#2563eb" },
+  "build-macos-apps": { name:"Build macOS Apps", desc:"macOS-Apps bauen und testen", cats:["Developer Tools"], caps:["Interactive","Write"] },
+  "canva": { name:"Canva", desc:"Designs mit Canva erstellen und bearbeiten", cats:["Creativity"], caps:["Interactive","Write"], color:"#0891b2" },
+  "figma": { name:"Figma", desc:"Designs aus Figma lesen und Ideen umsetzen", cats:["Creativity"], caps:["Read","Write"], color:"#111827" },
+  "vercel": { name:"Vercel", desc:"Webseiten auf Vercel veröffentlichen", cats:["Developer Tools"], caps:["Interactive","Write"] },
+  "cloudflare": { name:"Cloudflare", desc:"Webseiten und Worker bei Cloudflare deployen", cats:["Developer Tools"], caps:["Interactive","Write"], color:"#d97706" },
+  "supabase": { name:"Supabase", desc:"Datenbank und Auth mit Supabase (Postgres)", cats:["Developer Tools"], caps:["Read","Write"], color:"#059669" },
+  "stripe": { name:"Stripe", desc:"Zahlungen mit Stripe einbauen (Best Practices)", cats:["Developer Tools"], caps:["Read","Write"], color:"#635bff" },
+  "data-analytics": { name:"Data Analytics", desc:"Daten analysieren und Berichte erstellen", cats:["Education & Research"], caps:["Interactive","Read"] },
+  "creative-production": { name:"Creative Production", desc:"Kreative Inhalte produzieren (Bilder, Video, Text)", cats:["Creativity"], caps:["Interactive","Write"], color:"#db2777" },
+  "codex-security": { name:"Codex Security", desc:"Code auf Sicherheit prüfen", cats:["Developer Tools"], caps:["Read"] },
+  "superpowers": { name:"Superpowers", desc:"Zusätzliche Arbeitsweisen und Regeln für den Agenten", cats:["Developer Tools"], caps:["Interactive","Read"] }
+};
+let catalog = [], skillsTab = "plugins", sortMode = "popular", searchQ = "";
+function colorFor(slug){
+  const palette = ["#2563eb","#7c3aed","#059669","#d97706","#dc2626","#0891b2","#4d6bfe","#9333ea"];
+  let h = 0; for (const c of slug) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return palette[h % palette.length];
+}
+function prettify(slug){
+  return slug.split("-").map(w => w === "ios" ? "iOS" : w === "ngs" ? "NGS" : w === "api" ? "API" : w[0].toUpperCase() + w.slice(1)).join(" ");
+}
+function curatedCatalog(){
+  return Object.entries(PLUGIN_META).map(([slug, m]) => ({
+    slug, type: APP_SLUGS.has(slug) ? "app" : "plugin", publisher: "OpenAI", color: m.color || colorFor(slug), ...m
+  }));
+}
+async function loadCatalog(){
+  catalog = curatedCatalog();
+  try {
+    const res = await fetch("https://api.github.com/repos/openai/plugins/contents/plugins");
+    if (res.ok) {
+      const items = await res.json();
+      const known = new Set(catalog.map(c => c.slug));
+      (Array.isArray(items) ? items : []).forEach(it => {
+        if (it.type === "dir" && !known.has(it.name))
+          catalog.push({ slug: it.name, name: prettify(it.name), publisher: "OpenAI",
+            desc: "Offizielles OpenAI-Plugin.", cats: [], caps: ["Read", "Write"], skills: [],
+            color: colorFor(it.name), type: APP_SLUGS.has(it.name) ? "app" : "plugin" });
+      });
+    }
+  } catch (e) { /* offline: kuratierte Liste */ }
+  renderCatalog();
+}
+function pluginCard(c){
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "pCard"; b.dataset.slug = c.slug;
+  const top = document.createElement("div"); top.className = "pTop";
+  const tile = document.createElement("span"); tile.className = "pTile"; tile.style.background = c.color;
+  tile.textContent = c.name.split(/\s+/).slice(0, 2).map(w => w[0]).join("").toUpperCase();
+  const nameEl = document.createElement("div"); nameEl.className = "pName"; nameEl.textContent = c.name;
+  const pub = document.createElement("div"); pub.className = "pPub"; pub.textContent = c.publisher;
+  const nameWrap = document.createElement("div"); nameWrap.style.minWidth = "0"; nameWrap.append(nameEl, pub);
+  top.append(tile, nameWrap);
+  if (installedPlugins.includes(c.slug)) {
+    const bd = document.createElement("span"); bd.className = "installedBadge"; bd.textContent = "✓ Installiert"; top.appendChild(bd);
+  }
+  const desc = document.createElement("div"); desc.className = "pDesc"; desc.textContent = c.desc;
+  const tags = document.createElement("div"); tags.className = "pTags";
+  [...(c.cats || []), ...(c.caps || [])].forEach(t => {
+    const s = document.createElement("span"); s.className = "tag"; s.textContent = t; tags.appendChild(s);
+  });
+  b.append(top, desc, tags);
+  b.onclick = () => openPluginModal(c);
+  return b;
+}
+function allSkills(){
+  const skills = [...BUILTIN_SKILLS];
+  catalog.forEach(c => {
+    if (installedPlugins.includes(c.slug))
+      (c.skills || []).forEach(n => { if (!skills.some(s => s.name === n)) skills.push({ name: n, desc: "Aus " + c.name }); });
+  });
+  return skills;
+}
+function toggleSkill(name){
+  activeSkills = activeSkills.includes(name) ? activeSkills.filter(x => x !== name) : [...activeSkills, name];
+  localStorage.setItem("dshTablet.skills", JSON.stringify(activeSkills));
+  renderSkillsList();
+}
+function renderSkillsList(){
+  const box = $("skillsList"); box.innerHTML = "";
+  const skills = allSkills();
+  if (!skills.length) { box.innerHTML = '<div class="hint">Noch keine Skills – installiere ein Plugin (z. B. Build Web Apps).</div>'; return; }
+  skills.forEach(s => {
+    const row = document.createElement("div"); row.className = "skillRow"; row.dataset.skill = s.name;
+    const lbl = document.createElement("span"); lbl.className = "lbl"; lbl.textContent = s.name;
+    const sm = document.createElement("small"); sm.textContent = s.desc; lbl.appendChild(sm);
+    const sw = document.createElement("button");
+    sw.type = "button"; sw.className = "sw" + (activeSkills.includes(s.name) ? " on" : "");
+    sw.setAttribute("role", "switch");
+    sw.onclick = () => toggleSkill(s.name);
+    row.append(lbl, sw); box.appendChild(row);
+  });
+}
+function renderCatalog(){
+  document.querySelectorAll(".skTabs button").forEach(x => x.classList.toggle("on", x.dataset.tab === skillsTab));
+  document.querySelectorAll(".sortBtns button").forEach(x => x.classList.toggle("on", x.dataset.sort === sortMode));
+  const isSkills = skillsTab === "skills";
+  $("skToolsRow").style.display = isSkills ? "none" : "";
+  $("pluginGrid").hidden = isSkills; $("skillsList").hidden = !isSkills;
+  if (isSkills) { renderSkillsList(); return; }
+  let list = skillsTab === "apps" ? catalog.filter(c => c.type === "app") : [...catalog];
+  if (searchQ) list = list.filter(c => (c.name + " " + c.desc + " " + c.slug).toLowerCase().includes(searchQ.toLowerCase()));
+  if (sortMode === "az") list = [...list].sort((a, b) => a.name.localeCompare(b.name));
+  if (sortMode === "date") list = [...list].reverse();
+  const grid = $("pluginGrid"); grid.innerHTML = "";
+  if (!list.length) { const d = document.createElement("div"); d.className = "hint"; d.textContent = "Nichts gefunden."; grid.appendChild(d); return; }
+  list.forEach(c => grid.appendChild(pluginCard(c)));
+}
+function installPlugin(c){
+  if (!installedPlugins.includes(c.slug)) {
+    installedPlugins.push(c.slug);
+    localStorage.setItem("dshTablet.plugins", JSON.stringify(installedPlugins));
+  }
+  (c.skills || []).forEach(n => { if (!activeSkills.includes(n)) activeSkills.push(n); });
+  localStorage.setItem("dshTablet.skills", JSON.stringify(activeSkills));
+  systemNote("✅ Plugin installiert: " + c.name + " – seine Skills sind jetzt aktiv.");
+  renderCatalog();
+}
+function openPluginModal(c){
+  const isApp = c.type === "app";
+  openModal(c.name, body => {
+    const pub = document.createElement("p");
+    pub.textContent = c.publisher; pub.style.color = "var(--muted)"; pub.style.marginBottom = "10px";
+    body.appendChild(pub);
+    const desc = document.createElement("p"); desc.textContent = c.desc; body.appendChild(desc);
+    const capBox = document.createElement("div"); capBox.className = "toolCard"; capBox.style.marginTop = "12px";
+    const capH = document.createElement("div"); capH.className = "tHead"; capH.textContent = "Capabilities"; capBox.appendChild(capH);
+    const tags = document.createElement("div"); tags.className = "pTags"; tags.style.marginTop = "8px";
+    (c.caps || []).forEach(t => {
+      const s = document.createElement("span"); s.className = "tag"; s.textContent = t; tags.appendChild(s);
+    });
+    capBox.appendChild(tags); body.appendChild(capBox);
+    if ((c.skills || []).length) {
+      const skBox = document.createElement("div"); skBox.className = "toolCard"; skBox.style.marginTop = "10px";
+      const skH = document.createElement("div"); skH.className = "tHead"; skH.textContent = "Skills"; skBox.appendChild(skH);
+      const list = document.createElement("p");
+      list.style.whiteSpace = "pre-wrap"; list.style.marginTop = "6px"; list.textContent = c.skills.join(", ");
+      skBox.appendChild(list); body.appendChild(skBox);
+    }
+    const row = document.createElement("div"); row.className = "row";
+    row.style.justifyContent = "flex-end"; row.style.marginTop = "14px";
+    const inst = document.createElement("button"); inst.type = "button";
+    const installed = installedPlugins.includes(c.slug);
+    inst.className = "btn small" + (installed ? "" : " primary");
+    inst.textContent = installed ? "✓ Installiert" : (isApp ? "Verbinden" : "Install");
+    inst.onclick = () => {
+      if (isApp) {
+        $("modal").hidden = true; openSidebar("publishSection");
+        systemNote("Zum Verbinden: Token/Key links eintragen und speichern.");
+      } else { installPlugin(c); $("modal").hidden = true; }
+    };
+    row.appendChild(inst); body.appendChild(row);
+  });
+}
+function showSkillsPage(){
+  $("chat").hidden = true; $("jumpBtn").hidden = true;
+  $("skillsPage").hidden = false;
+  document.querySelector(".composerWrap").style.display = "none";
+  closeSidebar();
+  renderCatalog();
+}
+function hideSkillsPage(){
+  $("skillsPage").hidden = true;
+  $("chat").hidden = false;
+  document.querySelector(".composerWrap").style.display = "";
+}
+$("skillsBack").onclick = hideSkillsPage;
+document.querySelectorAll(".skTabs button").forEach(b => b.onclick = () => { skillsTab = b.dataset.tab; renderCatalog(); });
+document.querySelectorAll(".sortBtns button").forEach(b => b.onclick = () => { sortMode = b.dataset.sort; renderCatalog(); });
+$("pluginSearch").addEventListener("input", e => { searchQ = e.target.value.trim(); renderCatalog(); });
+$("skillsRefresh").onclick = async () => { systemNote("🔄 Lädt Plugin-Liste …"); await loadCatalog(); systemNote("✓ Plugin-Liste aktualisiert"); };
+loadCatalog();
+function activeSkillTexts(){
+  return activeSkills.map(n => SKILL_TEXTS[n] ? "[Skill: " + n + "] " + SKILL_TEXTS[n] : null).filter(Boolean);
+}
+function systemPrompt(){
+  let s = SYSTEM[$("mode").value];
+  const parts = activeSkillTexts();
+  if (parts.length) s += "\n\nAktive Skills (befolgen):\n" + parts.join("\n\n");
+  if (SET.planMode)
+    s += "\n\n[Plan-Modus ist AN: Antworte zuerst nur mit einem kurzen nummerierten Plan und warte auf die Freigabe des Nutzers (z. B. „los“), bevor du Code schreibst oder Dateien erstellst.]";
+  return s;
+}
+
 // ================= Seitenleiste / Navigation =================
 function openSidebar(scrollToId){
   $("sidebar").classList.add("open");
@@ -626,7 +1160,7 @@ function closeSidebar(){ $("sidebar").classList.remove("open"); $("scrim").class
 $("menuBtn").onclick = () => { $("sidebar").classList.contains("open") ? closeSidebar() : openSidebar(); };
 $("scrim").onclick = closeSidebar;
 $("newSessionBtn").onclick = startNewSession;
-$("navPlugins").onclick = () => openSidebar("freeSection");
+$("navPlugins").onclick = () => showSkillsPage();
 $("navAuto").onclick = () => openSidebar("apiSection");
 $("navWorkspace").onclick = () => openSidebar("filesSection");
 $("showKey").onclick = () => { const f = $("apiKey"); f.type = f.type === "password" ? "text" : "password"; };
@@ -699,7 +1233,7 @@ CHIPS.forEach(t => {
 });
 
 // ================= Anhänge (Fotos & Dateien) =================
-$("plusBtn").onclick = () => $("fileInput").click();
+// (plusBtn öffnet jetzt das Plus-Menü – siehe Einstellungen/Plus-Menü oben)
 $("fileInput").onchange = async e => {
   for (const f of e.target.files) await readAttachment(f);
   e.target.value = "";
@@ -1739,10 +2273,12 @@ function updateMention(){
   box.hidden = false;
 }
 $("input").addEventListener("input", updateMention);
-$("input").addEventListener("blur", () => setTimeout(() => { $("mentionBox").hidden = true; }, 450));
+$("input").addEventListener("blur", () => setTimeout(() => {
+  if (document.activeElement !== $("input")) $("mentionBox").hidden = true;
+}, 450));
 
 // ================= Werkzeug-Schleife: automatisch testen & reparieren =================
-let fixRounds = 0;
+let fixRounds = 0, queuedText = "";
 function addToolCard(title, good, output){
   const live = good === undefined;
   const d = document.createElement("div");
@@ -2002,12 +2538,26 @@ const SYSTEM = {
 $("composer").addEventListener("submit", async e => {
   e.preventDefault();
   const text = $("input").value.trim();
-  if ((!text && !pendingFiles.length) || controller) return;
+  if (!text && !pendingFiles.length) return;
   if (!window.__autoFixSending) fixRounds = 0; else window.__autoFixSending = false;
   if (/^\/(help|new|clear|build|publish|files|terminal|shell|term|model|test|github|device)(\s|$)/.test(text)) {
     $("input").value = ""; $("input").style.height = "auto";
     $("mentionBox").hidden = true;
     handleSlash(text);
+    return;
+  }
+  if (controller) {
+    // Beschäftigt: Queue = danach senden, Steer = sofort eingreifen (Einstellungen / Plus-Menü)
+    if (text) {
+      queuedText = text;
+      $("input").value = ""; $("input").style.height = "auto";
+      if (SET.busyMode === "steer") {
+        systemNote("↪ Steer: aktuelle Antwort wird gestoppt, deine Nachricht geht sofort weiter …");
+        controller.abort();
+      } else {
+        systemNote("📥 Eingereiht – wird nach der aktuellen Antwort gesendet");
+      }
+    }
     return;
   }
   const [provider, model] = $("model").value.split("|");
@@ -2094,6 +2644,11 @@ $("composer").addEventListener("submit", async e => {
     if (typeof apiContent === "string") apiContent += instr;
     else if (Array.isArray(apiContent) && apiContent[0]) apiContent[0].text += instr;
   }
+  // Plan-Modus: Freigabe-Wort schaltet ihn aus und es geht richtig los
+  if (SET.planMode && /^(los|machen|ja|ok|okay|go|bitte machen)\b/i.test(text.trim())) {
+    SET.planMode = false; saveSettings();
+    systemNote("📋 Plan-Modus aus – geht los!");
+  }
 
   beginTurnSteps();
   let writeStarted = false, stepThinkDone = false;
@@ -2105,15 +2660,26 @@ $("composer").addEventListener("submit", async e => {
   controller = new AbortController();
   let answer = "", reasoning = "", pacerTimer = null;
   try {
-    const url = provider === "openrouter"
-      ? "https://openrouter.ai/api/v1/chat/completions"
+    const useResponses = provider === "openrouter" && SET.apiFormat === "responses";
+    const url = useResponses ? "https://openrouter.ai/api/v1/responses"
+      : provider === "openrouter" ? "https://openrouter.ai/api/v1/chat/completions"
       : "https://api.deepseek.com/chat/completions";
     const apiMessages = buildApiMessages();
     apiMessages[apiMessages.length - 1] = { role:"user", content: apiContent };
-    const body = { model, stream:true, messages:[{ role:"system", content: SYSTEM[$("mode").value] }, ...apiMessages] };
-    if (provider === "deepseek") body.thinking = { type: $("thinking").value };
-    else if ($("thinking").value === "enabled") body.reasoning = { effort: "high" };
-    body.max_tokens = provider === "deepseek" ? 32768 : 8192;
+    let body;
+    if (useResponses) {
+      const conv = c => typeof c === "string" ? c : c.map(part =>
+        part.type === "image_url" ? { type: "input_image", image_url: part.image_url.url } : { type: "input_text", text: part.text || "" });
+      body = { model, stream: true, instructions: systemPrompt(),
+               input: apiMessages.map(m => ({ role: m.role, content: conv(m.content) })),
+               max_output_tokens: 8192 };
+      if ($("thinking").value === "enabled") body.reasoning = { effort: "high" };
+    } else {
+      body = { model, stream: true, messages: [{ role: "system", content: systemPrompt() }, ...apiMessages] };
+      if (provider === "deepseek") body.thinking = { type: $("thinking").value };
+      else if ($("thinking").value === "enabled") body.reasoning = { effort: "high" };
+      body.max_tokens = provider === "deepseek" ? 32768 : 8192;
+    }
     const res = await fetch(url, {
       method:"POST", signal: controller.signal,
       headers:{ "Content-Type":"application/json", "Authorization":"Bearer " + key },
@@ -2143,16 +2709,23 @@ $("composer").addEventListener("submit", async e => {
         const data = s.slice(5).trim();
         if (data === "[DONE]") continue;
         let j; try { j = JSON.parse(data); } catch { continue; }
-        const d = j.choices?.[0]?.delta || {};
-        const think = d.reasoning_content || d.reasoning;
-        if (think) {
+        let deltaText = "", deltaThink = "";
+        if (useResponses) {
+          if (j.type === "response.output_text.delta" && typeof j.delta === "string") deltaText = j.delta;
+          else if (typeof j.delta === "string") deltaThink = j.delta;
+        } else {
+          const d0 = j.choices?.[0]?.delta || {};
+          deltaThink = d0.reasoning_content || d0.reasoning || "";
+          deltaText = typeof d0.content === "string" ? d0.content : "";
+        }
+        if (deltaThink) {
           if (!stepThinkDone) { stepThinkDone = true; setPhase("Schreiben"); writeStarted = true; }
-          reasoning += think;
+          reasoning += deltaThink;
           thinkEl.hidden = false; thinkEl.textContent = reasoning;
         }
-        if (d.content) {
+        if (deltaText) {
           if (!writeStarted) { writeStarted = true; stepThinkDone = true; setPhase("Schreiben"); }
-          answer += d.content; pendingText += d.content;
+          answer += deltaText; pendingText += deltaText;
         }
       }
     }
@@ -2217,6 +2790,10 @@ $("composer").addEventListener("submit", async e => {
     if (answer && !bubble.querySelector(".msgTime"))
       bubble.insertAdjacentHTML("beforeend", '<div class="msgTime">' + fmtTime(Date.now()) + "</div>");
     controller = null; setSending(false); scrollDown();
+    if (queuedText) {
+      const q = queuedText; queuedText = "";
+      setTimeout(() => { if (!controller) { $("input").value = q; $("composer").requestSubmit(); } }, 350);
+    }
   }
 });
 function setSending(on){
@@ -2234,7 +2811,10 @@ window.addEventListener("error", ev => {
 });
 // Eingabe-Enter sendet, Shift+Enter = neue Zeile
 $("input").addEventListener("keydown", e => {
-  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("composer").requestSubmit(); }
+  if (e.key === "Enter" && !e.shiftKey) {
+    if (SET.requireCmdEnter && !e.metaKey && !e.ctrlKey) return;
+    e.preventDefault(); $("composer").requestSubmit();
+  }
 });
 $("input").addEventListener("input", e => { e.target.style.height = "auto"; e.target.style.height = Math.min(150, e.target.scrollHeight) + "px"; });
 
