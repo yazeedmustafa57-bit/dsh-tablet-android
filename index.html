@@ -507,9 +507,26 @@ if (!currentId || !sessions.some(s => s.id === currentId)) currentId = sessions[
 let messages = currentSession().messages;
 
 function currentSession(){ return sessions.find(s => s.id === currentId) || sessions[0]; }
+function safeSet(key, value){
+  try { localStorage.setItem(key, value); return true; }
+  catch (e) {
+    // Speicher voll (ca. 5 MB): Sessions kürzen statt zu crashen
+    if (key === LS.sessions) {
+      try {
+        const trimmed = JSON.parse(value).map(s => ({
+          ...s,
+          messages: (s.messages || []).slice(-20).map(m => ({ ...m, content: String(m.content || "").slice(0, 8000) }))
+        }));
+        localStorage.setItem(key, JSON.stringify(trimmed));
+        return true;
+      } catch (e2) { return false; }
+    }
+    return false;
+  }
+}
 function persistSessions(){
-  localStorage.setItem(LS.sessions, JSON.stringify(sessions));
-  localStorage.setItem(LS.current, currentId);
+  safeSet(LS.sessions, JSON.stringify(sessions));
+  safeSet(LS.current, currentId);
 }
 function saveCurrentChat(){
   const s = currentSession();
@@ -855,7 +872,7 @@ function download(name, content){
 }
 
 // ================= Dateien-Verwaltung =================
-function persistFiles(){ localStorage.setItem(LS.files, JSON.stringify(files)); }
+function persistFiles(){ safeSet(LS.files, JSON.stringify(files)); }
 function renderFiles(){
   const names = Object.keys(files);
   $("fileCount").textContent = names.length;
@@ -1195,7 +1212,7 @@ function validateHtml(name, html){
   const open = (html.match(new RegExp("<scr" + "ipt[\\s>]", "gi")) || []).length;
   const close = (html.match(/<\/script\s*>/gi) || []).length;
   if (open !== close) problems.push("Script-Tags nicht geschlossen (" + open + " geöffnet / " + close + " geschlossen)");
-  const ids = [...html.matchAll(/\bid\s*=\s*"([^"]+)"/gi)].map(x => x[1]);
+  const ids = [...html.matchAll(/\bid\s*=\s*(?:"([^"]+)"|'([^']+)')/gi)].map(x => x[1] || x[2]);
   [...new Set(ids.filter((v, i) => ids.indexOf(v) !== i))].forEach(d =>
     problems.push("ID kommt doppelt vor: " + d));
   const idSet = new Set(ids);
@@ -1492,7 +1509,8 @@ async function runShell(line){
       case "ls": {
         const long = args.includes("-l");
         const target = normPath(args.filter(a => !a.startsWith("-"))[1 - 1] || "");
-        if (args.filter(a => !a.startsWith("-")).length && !isDirPath(target)) return "ls: nicht gefunden: " + (args[1] || "");
+        if (args.filter(a => !a.startsWith("-")).length && !isDirPath(target))
+          return "ls: nicht gefunden: " + (args.filter(a => !a.startsWith("-"))[0] || "");
         return listDir(target).map(([n, meta]) => {
           if (!long) return meta.dir ? n + "/" : n;
           if (meta.dir) return "drwxr-xr-x  ordner  " + n + "/";
@@ -1721,7 +1739,7 @@ function updateMention(){
   box.hidden = false;
 }
 $("input").addEventListener("input", updateMention);
-$("input").addEventListener("blur", () => setTimeout(() => { $("mentionBox").hidden = true; }, 180));
+$("input").addEventListener("blur", () => setTimeout(() => { $("mentionBox").hidden = true; }, 450));
 
 // ================= Werkzeug-Schleife: automatisch testen & reparieren =================
 let fixRounds = 0;
@@ -2183,7 +2201,9 @@ $("composer").addEventListener("submit", async e => {
     } else {
       console.error(err);
       finishTurnSteps(false);
-      const limitHint = /HTTP 429/.test(err.message)
+      const limitHint = /HTTP 401|HTTP 403/.test(err.message)
+        ? "\n\n🔑 Der Key ist ungültig oder abgelaufen (401/403). Bitte neu erstellen und eintragen – für OpenRouter: openrouter.ai/keys."
+        : /HTTP 429/.test(err.message)
         ? "\n\n⏳ Limit erreicht (Gratis-Modelle: ca. 50 Anfragen pro Tag, 20 pro Minute). Ein paar Minuten warten oder ein anderes Gratis-Modell wählen – deine Dateien und Sessions bleiben gespeichert, nichts geht verloren."
         : /HTTP 402/.test(err.message)
           ? "\n\n💳 DeepSeek-Guthaben ist leer (402). Für kostenlos: OpenRouter-Gratis-Modell wählen oder den Free Chat nutzen."
@@ -2207,6 +2227,11 @@ function showError(t){
   const d = document.createElement("div"); d.className = "err";
   d.textContent = t; chatInner.appendChild(d); scrollDown();
 }
+// Kein stiller Absturz mehr: interne Fehler werden direkt im Chat gezeigt
+window.addEventListener("error", ev => {
+  try { if (ev.message) showError("⚠️ Fehler in der App: " + ev.message + "\nBitte kurz warten oder Screenshot schicken – deine Daten bleiben gespeichert."); }
+  catch (e) { /* ignorieren */ }
+});
 // Eingabe-Enter sendet, Shift+Enter = neue Zeile
 $("input").addEventListener("keydown", e => {
   if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("composer").requestSubmit(); }
