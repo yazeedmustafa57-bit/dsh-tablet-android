@@ -158,6 +158,10 @@
     border:1px solid var(--line);border-radius:10px;padding:11px;
     font:13.5px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace}
   #modalBody iframe{width:100%;height:420px;border:1px solid var(--line);border-radius:10px;background:#fff}
+  .modal.full{padding:0}
+  .modal.full .modalCard{width:100%;height:100%;max-height:none;border-radius:0;border:0}
+  .modal.full #modalBody{flex:1;display:flex;flex-direction:column}
+  .modal.full #modalBody iframe{flex:1;height:auto;border-radius:0;border:0}
   .err{background:#241114;border:1px solid #5b2630;color:#f3c2c8;border-radius:12px;
     padding:13px 15px;font-size:14px;line-height:1.55;white-space:pre-wrap}
   a{color:#8ab0ff}
@@ -843,10 +847,13 @@ function runCode(title, name, content){
   openModal("▶ " + title, body => {
     const note = document.createElement("div"); note.className = "hint";
     note.textContent = "Läuft in einer sicheren Sandbox auf deinem Tablet – es werden keine Dateien oder Konten verändert.";
+    const full = document.createElement("button");
+    full.type = "button"; full.className = "btn small"; full.textContent = "⛶ Vollbild";
+    full.onclick = () => $("modal").classList.toggle("full");
     const iframe = document.createElement("iframe");
     iframe.setAttribute("sandbox", "allow-scripts allow-modals");
     iframe.srcdoc = srcdoc;
-    body.append(note, iframe);
+    body.append(note, full, iframe);
   });
 }
 renderFiles();
@@ -862,7 +869,8 @@ const SYSTEM = {
     "- Eine Webseite/App ist meist EINE index.html mit HTML+CSS+JS zusammen: schön gestaltet, mobilfreundlich, auf Deutsch.\n" +
     "- Erkläre danach in 2–3 einfachen Sätzen, was sie macht und wie man sie öffnet.\n" +
     "- Prüfe den Code selbst und schreibe einen kurzen Satz „Getestet: …“ dazu.\n" +
-    "- Frage höchstens EINE kurze Rückfrage, wenn wirklich etwas fehlt – sonst einfach bauen.\n\n" +
+    "- Frage höchstens EINE kurze Rückfrage, wenn wirklich etwas fehlt – sonst einfach bauen.\n" +
+    "- Wenn der Nutzer einen Link oder Hosting will: Sag ehrlich, dass du keinen Server hast, aber die Datei liegt schon in der App und lässt sich sofort ansehen. Nenne dann Netlify Drop (app.netlify.com/drop, kostenlos, ohne Konto) oder GitHub Pages als einfache Wege. Antworte NIE nur mit „kann ich nicht“.\n\n" +
     "Antworte liebevoll und geduldig, auch wenn der Nutzer dasselbe nochmal fragt.",
   general: "Du bist ein hilfreicher, freundlicher Assistent auf einem Android-Tablet. Antworte immer auf Deutsch, " +
     "natürlich und warm wie ein guter Freund – kein Roboter-Ton. Wenn Code nötig ist, gib ihn vollständig " +
@@ -968,9 +976,13 @@ $("composer").addEventListener("submit", async e => {
     messages.push({ role:"assistant", content:answer, at: Date.now() });
     saveCurrentChat(); renderSessions();
     const created = autoCreateFiles(answer);
-    if (created.length)
+    if (created.length) {
       systemNote("📁 Erstellt: " + created.join(", ") + " · " + fmtTime(Date.now()) +
         " – links öffnen oder ▶ testen");
+      // Webseite sofort anzeigen, damit man nicht selbst suchen muss
+      const html = created.find(n => /\.html?$/i.test(n));
+      if (html) setTimeout(() => previewFile(html), 400);
+    }
   } catch (err) {
     if (err.name === "AbortError") {
       textEl.innerHTML = renderMD(answer || "(Abgebrochen.)");
