@@ -295,7 +295,10 @@ if (!SET.modelValue || !SET.modelValue.includes('|')) {
   SET.modelValue = old.includes('|') ? old : 'openrouter|' + (old || 'openrouter/free');
 }
 function saveNovaSet(){ localStorage.setItem('dshTablet.nova', JSON.stringify(SET)); }
-let orKey = localStorage.getItem('dshTablet.orKey') || '';
+// Keys dürfen nur einfache Zeichen enthalten – HTTP-Header erlauben kein Unicode
+// (z. B. unsichtbare Zeichen oder „‑“ beim Kopieren führen sonst zu Fetch-Fehlern).
+function cleanKey(k){ return String(k == null ? '' : k).replace(/[^\x21-\x7E]/g, ''); }
+let orKey = cleanKey(localStorage.getItem('dshTablet.orKey') || '');
 let apiKey = localStorage.getItem('dshTablet.apiKey') || '';
 let ghToken = localStorage.getItem('dshTablet.ghToken') || '';
 let activeSkills = [];
@@ -592,7 +595,7 @@ function buildHtml(){
 async function ghApi(token, method, path, body){
   const res = await fetch("https://api.github.com" + path, {
     method,
-    headers: { "Authorization": "Bearer " + token, "Accept": "application/vnd.github+json",
+    headers: { "Authorization": "Bearer " + cleanKey(token), "Accept": "application/vnd.github+json",
                "Content-Type": "application/json" },
     body: body ? JSON.stringify(body) : undefined
   });
@@ -976,7 +979,7 @@ function projNameOf(s){ const p = projects.find(x => x.path === s.projectPath); 
 function state(){
   const t = currentThread();
   return {
-    version: '21.0',
+    version: '22.0',
     models: modelsList.map(m => m.label),
     model: currentModelEntry().label,
     effort: SET.effort, mode: SET.mode,
@@ -1131,6 +1134,11 @@ function systemPrompt(){
   return s;
 }
 function errorHint(e, provider){
+  const raw = String(e && e.message || e);
+  if (/ISO-8859-1|non ISO|headers property/i.test(raw))
+    return 'Dein API-Key enthält ungültige Zeichen (z. B. ein Sonderzeichen beim Kopieren).\n' +
+      'Bitte den Key nochmal sauber kopieren – er besteht nur aus Buchstaben, Zahlen, - und _.\n' +
+      'Die App entfernt solche Zeichen ab jetzt automatisch: Key einfach neu einfügen und speichern.';
   const msg = String(e && e.message || e);
   if (/HTTP 401|HTTP 403/.test(msg)) return msg + '\n\n🔑 Der Key ist ungültig oder abgelaufen. Bitte in den Einstellungen neu eintragen.';
   if (/HTTP 429/.test(msg)) return msg + '\n\n⏳ Limit erreicht (Gratis-Modelle: ca. 50 Anfragen pro Tag). Ein paar Minuten warten oder ein anderes Modell wählen – nichts geht verloren.';
@@ -1145,7 +1153,7 @@ async function callModel(opts){
   opts = opts || {};
   const thread = currentThread();
   const [provider, model] = SET.modelValue.split('|');
-  const key = provider === 'openrouter' ? orKey : apiKey;
+  const key = cleanKey(provider === 'openrouter' ? orKey : apiKey);
   if (!key) {
     emit({ type: 'error', text: provider === 'openrouter'
       ? 'Kein OpenRouter-Key gespeichert. Bitte in den Einstellungen eintragen (Konto ist kostenlos).'
@@ -1654,7 +1662,7 @@ async function handleSlashText(text){
 function state(){
   const t = currentThread();
   return {
-    version: '21.0',
+    version: '22.0',
     models: modelsList.map(m => m.label),
     model: currentModelEntry().label,
     effort: SET.effort, mode: SET.mode,
@@ -1806,10 +1814,10 @@ window.__openSettings = function(){
       row.append(d, inp, btn); m.appendChild(row);
       return inp;
     };
-    mkKeyRow('OpenRouter-Key', 'Für Gratis-Modelle · ' + on(!!orKey), orKey, v => { orKey = v; localStorage.setItem('dshTablet.orKey', v); });
-    mkKeyRow('DeepSeek API-Key', 'Nur mit Guthaben nötig · ' + on10(apiKey), apiKey, v => { apiKey = v; localStorage.setItem('dshTablet.apiKey', v); });
+    mkKeyRow('OpenRouter-Key', 'Für Gratis-Modelle · ' + on(!!orKey), orKey, v => { orKey = cleanKey(v); localStorage.setItem('dshTablet.orKey', orKey); });
+    mkKeyRow('DeepSeek API-Key', 'Nur mit Guthaben nötig · ' + on10(apiKey), apiKey, v => { apiKey = cleanKey(v); localStorage.setItem('dshTablet.apiKey', apiKey); });
     function on10(v){ return v ? '✓ gesetzt' : '✗ nicht gesetzt'; }
-    mkKeyRow('GitHub-Token', 'Zum Veröffentlichen & Prüfen (repo) · ' + on(!!ghToken), ghToken, v => { ghToken = v; localStorage.setItem('dshTablet.ghToken', v); });
+    mkKeyRow('GitHub-Token', 'Zum Veröffentlichen & Prüfen (repo) · ' + on(!!ghToken), ghToken, v => { ghToken = cleanKey(v); localStorage.setItem('dshTablet.ghToken', ghToken); });
     const mkToggle = (label, sub, get, set) => {
       const row = document.createElement('div'); row.className = 'row';
       const d = document.createElement('div'); d.textContent = label;
@@ -1875,7 +1883,7 @@ window.__dsh = {
   get files(){ return files; },
   get sessions(){ return sessions; },
   inlineAssets, validateHtml, buildHtml, runShell, captureJs, capturePy,
-  parseCodeBlocks, saveBlock, state
+  parseCodeBlocks, saveBlock, state, cleanKey
 };
 
 window.NovaDemo = {
