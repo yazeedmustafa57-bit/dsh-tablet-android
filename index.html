@@ -591,8 +591,8 @@ $("thinking").value = localStorage.getItem(LS.thinking) || "enabled";
 }));
 function updateThinkingState(){
   const isDS = $("model").value.startsWith("deepseek|");
-  $("thinking").disabled = !isDS;
-  $("thinking").title = isDS ? "" : "Nur bei der DeepSeek API verfügbar";
+  $("thinking").disabled = false;
+  $("thinking").title = isDS ? "Denk-Modus der DeepSeek API" : "Denk-Modus (Reasoning) – wirkt, wenn das Modell ihn unterstützt";
 }
 updateThinkingState();
 
@@ -1726,47 +1726,70 @@ $("input").addEventListener("blur", () => setTimeout(() => { $("mentionBox").hid
 // ================= Werkzeug-Schleife: automatisch testen & reparieren =================
 let fixRounds = 0;
 function addToolCard(title, good, output){
+  const live = good === undefined;
   const d = document.createElement("div");
-  d.className = "toolCard" + (good ? "" : " fail");
+  d.className = "toolCard" + (live ? "" : (good ? "" : " fail"));
   const head = document.createElement("div"); head.className = "tHead";
   const t = document.createElement("span"); t.textContent = "🔧 " + title;
   const st = document.createElement("span");
-  st.className = "tStatus " + (good ? "ok" : "bad"); st.textContent = good ? "✓ bestanden" : "✗ fehlgeschlagen";
+  if (live) { st.className = "tStatus"; st.innerHTML = '<span class="spin"></span>'; }
+  else { st.className = "tStatus " + (good ? "ok" : "bad"); st.textContent = good ? "✓ bestanden" : "✗ fehlgeschlagen"; }
   head.append(t, st);
   const det = document.createElement("details"); if (!good) det.open = true;
   const sum = document.createElement("summary"); sum.textContent = "Ausgabe ansehen";
   const pre = document.createElement("pre");
-  pre.textContent = String(output || "(keine Ausgabe)").slice(0, 3000);
+  pre.textContent = live ? "" : String(output || "(keine Ausgabe)").slice(0, 3000);
   det.append(sum, pre);
   d.append(head, det);
   chatInner.appendChild(d); scrollDown();
+  return {
+    el: d,
+    line(txt){
+      det.open = true;
+      pre.textContent += txt + "\n";
+      pre.scrollTop = pre.scrollHeight;
+      if (stickBottom) scrollDown();
+    },
+    finish(g, out){
+      d.className = "toolCard" + (g ? "" : " fail");
+      st.className = "tStatus " + (g ? "ok" : "bad");
+      st.textContent = g ? "✓ bestanden" : "✗ fehlgeschlagen";
+      if (!g) det.open = true;
+      if (out !== undefined) pre.textContent = String(out || "(keine Ausgabe)").slice(0, 3000);
+    }
+  };
 }
 async function autoTestFiles(created, onLine){
   const failures = [];
   for (const n of created) {
     if (!files[n]) continue;
     if (/\.html?$/i.test(n)) {
+      const card = addToolCard("Prüfen: " + n + " (Webseite)");
+      card.line("$ prüfe " + n);
       if (onLine) onLine(n, "$ prüfe " + n);
       const problems = validateHtml(n, files[n].content);
       const errs = await testHtmlCapture(files[n].content);
-      if (onLine) [...errs, ...problems].forEach(l => onLine(n, l));
       const all = [...errs, ...problems];
+      all.forEach(l => { card.line(l); if (onLine) onLine(n, l); });
       const bad = errs.length > 0 ||
         problems.some(p => /nicht geschlossen|nicht gibt|fehlt im Workspace|doppelt|nicht ausgeglichen/.test(p));
-      addToolCard("Prüfen: " + n + " (Webseite)", !bad,
-        all.length ? all.join("\n") : "Keine Fehler gefunden ✓ (Tags, IDs, Verweise und Laufzeit geprüft)");
+      card.finish(!bad, all.length ? all.join("\n") : "Keine Fehler gefunden ✓ (Tags, IDs, Verweise und Laufzeit geprüft)");
       if (bad) failures.push({ name: n, error: all.join("\n") });
     } else if (/\.(js)$/i.test(n)) {
+      const card = addToolCard("Ausführen: " + n + " (JavaScript)");
+      card.line("$ node " + n);
       if (onLine) onLine(n, "$ node " + n);
-      const out = await captureJs(files[n].content, line => { if (onLine) onLine(n, line); });
+      const out = await captureJs(files[n].content, line => { card.line(line); if (onLine) onLine(n, line); });
       const bad = /FEHLER/.test(out);
-      addToolCard("Ausführen: " + n + " (JavaScript)", !bad, out);
+      card.finish(!bad, out);
       if (bad) failures.push({ name: n, error: out });
     } else if (/\.py$/i.test(n)) {
+      const card = addToolCard("Ausführen: " + n + " (Python)");
+      card.line("$ python " + n);
       if (onLine) onLine(n, "$ python " + n);
-      const out = await capturePy(files[n].content, line => { if (onLine) onLine(n, line); });
+      const out = await capturePy(files[n].content, line => { card.line(line); if (onLine) onLine(n, line); });
       const bad = /FEHLER|Traceback/.test(out);
-      addToolCard("Ausführen: " + n + " (Python)", !bad, out);
+      card.finish(!bad, out);
       if (bad) failures.push({ name: n, error: out });
     }
   }
@@ -2058,11 +2081,11 @@ $("composer").addEventListener("submit", async e => {
   let writeStarted = false, stepThinkDone = false;
 
   const bubble = addMsg("assistant", "");
-  bubble.innerHTML = '<div class="role">DeepSeek</div><div class="think" hidden></div><div class="text">Denke nach …</div>';
+  bubble.innerHTML = '<div class="role">DeepSeek</div><div class="think">Denkt nach …</div><div class="text"></div>';
   const textEl = bubble.querySelector(".text"), thinkEl = bubble.querySelector(".think");
   setSending(true);
   controller = new AbortController();
-  let answer = "", reasoning = "";
+  let answer = "", reasoning = "", pacerTimer = null;
   try {
     const url = provider === "openrouter"
       ? "https://openrouter.ai/api/v1/chat/completions"
@@ -2071,6 +2094,7 @@ $("composer").addEventListener("submit", async e => {
     apiMessages[apiMessages.length - 1] = { role:"user", content: apiContent };
     const body = { model, stream:true, messages:[{ role:"system", content: SYSTEM[$("mode").value] }, ...apiMessages] };
     if (provider === "deepseek") body.thinking = { type: $("thinking").value };
+    else if ($("thinking").value === "enabled") body.reasoning = { effort: "high" };
     body.max_tokens = provider === "deepseek" ? 32768 : 8192;
     const res = await fetch(url, {
       method:"POST", signal: controller.signal,
@@ -2078,6 +2102,16 @@ $("composer").addEventListener("submit", async e => {
       body: JSON.stringify(body)
     });
     if (!res.ok) throw new Error("HTTP " + res.status + ": " + (await res.text()).slice(0, 400));
+    // Anzeige bewusst Schritt für Schritt zeigen, auch wenn der Anbieter schubweise liefert
+    let displayAnswer = "", pendingText = "";
+    pacerTimer = setInterval(() => {
+      if (!pendingText) return;
+      const n = Math.min(pendingText.length, Math.max(1, Math.min(60, Math.ceil(pendingText.length / 10))));
+      displayAnswer += pendingText.slice(0, n);
+      pendingText = pendingText.slice(n);
+      textEl.innerHTML = renderMD(displayAnswer);
+      scrollDown();
+    }, 35);
     const reader = res.body.getReader(); const dec = new TextDecoder();
     let buf = "";
     while (true) {
@@ -2100,10 +2134,13 @@ $("composer").addEventListener("submit", async e => {
         }
         if (d.content) {
           if (!writeStarted) { writeStarted = true; stepThinkDone = true; setPhase("Schreiben"); }
-          answer += d.content; textEl.innerHTML = renderMD(answer); scrollDown();
+          answer += d.content; pendingText += d.content;
         }
       }
     }
+    while (pendingText) await new Promise(r => setTimeout(r, 40));
+    if (pacerTimer) { clearInterval(pacerTimer); pacerTimer = null; }
+    displayAnswer = answer;
     if (!answer) answer = "(Keine Antwort erhalten – erneut senden oder ein anderes Modell wählen.)";
     textEl.innerHTML = renderMD(answer);
     messages.push({ role:"assistant", content:answer, at: Date.now() });
@@ -2156,6 +2193,7 @@ $("composer").addEventListener("submit", async e => {
       showError("Verbindung fehlgeschlagen: " + err.message + limitHint);
     }
   } finally {
+    if (pacerTimer) { clearInterval(pacerTimer); pacerTimer = null; }
     if (answer && !bubble.querySelector(".msgTime"))
       bubble.insertAdjacentHTML("beforeend", '<div class="msgTime">' + fmtTime(Date.now()) + "</div>");
     controller = null; setSending(false); scrollDown();
