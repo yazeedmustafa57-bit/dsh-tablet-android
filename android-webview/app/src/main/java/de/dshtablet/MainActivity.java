@@ -135,6 +135,33 @@ public class MainActivity extends Activity {
             }
         }
 
+        /** Darf die App alle Dateien auf dem Gerät lesen/schreiben? */
+        @JavascriptInterface
+        public boolean hasAllFilesAccess() {
+            try {
+                if (Build.VERSION.SDK_INT >= 30) return Environment.isExternalStorageManager();
+                return checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                        == android.content.pm.PackageManager.PERMISSION_GRANTED;
+            } catch (Exception e) { return false; }
+        }
+
+        /** Öffnet die Android-Einstellung, wo der Nutzer den Datei-Zugriff einmal erlaubt. */
+        @JavascriptInterface
+        public void requestAllFilesAccess() {
+            try {
+                if (Build.VERSION.SDK_INT >= 30) {
+                    startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                            Uri.parse("package:" + getPackageName())));
+                } else {
+                    requestPermissions(new String[]{ android.Manifest.permission.READ_EXTERNAL_STORAGE,
+                            android.Manifest.permission.WRITE_EXTERNAL_STORAGE }, 42);
+                }
+            } catch (Exception e) {
+                try { startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)); }
+                catch (Exception ignored) { }
+            }
+        }
+
         @JavascriptInterface
         public void openUrl(String url) {
             try {

@@ -421,7 +421,8 @@ const SYSTEM = {
     "- Wenn der Nutzer **„weiter“** sagt, weil eine Antwort zu lang war und abgeschnitten wurde: Setze GENAU an der Abbruchstelle fort und wiederhole NICHTS. Bei einer begonnenen Datei gib nur den fehlenden Rest in einem Code-Block aus, erste Zeile ist der Kommentar `datei: DATEINAME+` (Name mit Plus am Ende) – die App hängt ihn an die Datei an. Halte Antworten kompakt, lieber mehrere kleine Dateien als eine riesige.\n" +
     "- Die App kann Code wirklich ausführen: HTML/JS über ▶ Vorschau/Testen, Python über ▶ Testen. Nach deiner Antwort testet die App JS/Python automatisch und zeigt die Werkzeug-Ergebnisse im Chat. Wenn ein Test fehlschlägt, wirst du automatisch um eine Korrektur gebeten – dann gib die vollständige korrigierte Datei erneut aus.\n" +
     "- Fragt der Nutzer nach GitHub, seinem Repo oder seinem Gerät/Tablet, prüft die App automatisch (Werkzeug-Karten im Chat) und schickt dir echte Daten mit [Automatische GitHub-/Geräte-Prüfung]. Nutze diese Daten, erfinde nichts über Konto oder Gerät.\n" +
-    "- Es gibt ein Terminal (Knopf >_ unten) mit Befehlen wie ls, cat, python, node, grep und /-Befehle (/help, /build, /publish, /test). Erwähne das, wenn es passt.\n\n" +
+    "- Es gibt ein Terminal (Knopf >_ unten) mit Befehlen wie ls, cat, python, node, grep und /-Befehle (/help, /build, /publish, /test). Erwähne das, wenn es passt.\n" +
+    "- Geräte-Zugriff: Will der Nutzer an echte Dateien vom Tablet (Fotos, Downloads, Dokumente), nutze im Terminal `sys <befehl>` oder Pfade wie /sdcard/Download – in der App läuft das auf dem echten Gerät (der Nutzer erlaubt es einmal in den Einstellungen).\n\n" +
     "Antworte liebevoll und geduldig, auch wenn der Nutzer dasselbe nochmal fragt. " +
     "Erkläre ganz einfach ohne Fachbegriffe (der Nutzer ist neu am Computer) – höchstens 3 kurze Sätze zur Erklärung, der Code steht ja schon in der Datei.",
   general: "Du bist ein hilfreicher, freundlicher Assistent auf einem Android-Tablet. Antworte immer auf Deutsch, " +
@@ -708,6 +709,7 @@ const SHELL_HELP = [
   "  zip aus.zip [Dateien]   ZIP erstellen & herunterladen",
   "  open Datei              Datei ansehen/bearbeiten",
   "  build / publish         bauen / veröffentlichen",
+  "  sys <befehl>            echter Geräte-Befehl (z. B. sys ls /sdcard/Download)",
   "  github                  GitHub-Konto & Repos prüfen",
   "  device                  Gerät prüfen (Modell, Akku, Speicher)",
   "  clear / help / date"
@@ -716,7 +718,18 @@ async function runShell(line){
   const tokens = splitShell(line.trim());
   if (!tokens.length) return "";
   const cmd = tokens[0], args = tokens.slice(1);
-  const KNOWN = ["help","pwd","cd","ls","cat","echo","touch","mkdir","cp","mv","rm","grep","head","tail","wc","find","date","whoami","python","py","node","zip","open","build","publish","github","device","geraet","gerät"];
+  // Echte Geräte-Dateien? (Android-App mit erlaubtem Zugriff) -> echte Geräte-Shell
+  if (window.AndroidBridge && window.AndroidBridge.shell &&
+      /(^|\s)["']?(\/sdcard|\/storage|\/mnt|\/data|\/system|\/proc|\/dev|\/product|\/vendor)/.test(line)) {
+    return "📱 Geräte-Shell:\n" + window.AndroidBridge.shell(line);
+  }
+  if (cmd === "sys") {
+    if (!window.AndroidBridge || !window.AndroidBridge.shell)
+      return "Die Geräte-Shell gibt es nur in der Android-App.";
+    const c = line.trim().slice(3).trim() || "pwd";
+    return "📱 Geräte-Shell:\n" + window.AndroidBridge.shell(c);
+  }
+  const KNOWN = ["help","pwd","cd","ls","cat","echo","touch","mkdir","cp","mv","rm","grep","head","tail","wc","find","date","whoami","python","py","node","zip","open","build","publish","github","device","geraet","gerät","sys"];
   const writeFile = (name, content, append) => {
     const p = normPath(name);
     if (!p) throw new Error("Kein Dateiname");
@@ -1021,7 +1034,7 @@ function projNameOf(s){ const p = projects.find(x => x.path === s.projectPath); 
 function state(){
   const t = currentThread();
   return {
-    version: '23.0',
+    version: '24.0',
     models: modelsList.map(m => m.label),
     model: currentModelEntry().label,
     effort: SET.effort, mode: SET.mode,
@@ -1722,7 +1735,7 @@ async function handleSlashText(text){
 function state(){
   const t = currentThread();
   return {
-    version: '23.0',
+    version: '24.0',
     models: modelsList.map(m => m.label),
     model: currentModelEntry().label,
     effort: SET.effort, mode: SET.mode,
@@ -1915,6 +1928,25 @@ window.__openSettings = function(){
       seg2.appendChild(btn);
     });
     fmt.append(fd, seg2); m.appendChild(fmt);
+    // Zugriff auf die Dateien des Tablets (einmal erlauben)
+    const devRow = document.createElement('div'); devRow.className = 'row';
+    const devLbl = document.createElement('div');
+    devLbl.innerHTML = 'Geräte-Zugriff (Dateien)<small>Erlaubt Terminal & Agent, Dateien auf dem Tablet zu lesen/schreiben (/sdcard)</small>';
+    const devStatus = document.createElement('span'); devStatus.style.fontSize = '12.5px'; devStatus.style.color = 'var(--muted)';
+    const devBtn = document.createElement('button');
+    devBtn.type = 'button'; devBtn.className = 'btn small'; devBtn.textContent = 'Erlauben';
+    const checkDev = () => {
+      if (window.AndroidBridge && window.AndroidBridge.hasAllFilesAccess) {
+        devStatus.textContent = window.AndroidBridge.hasAllFilesAccess() ? '✓ erlaubt' : '✗ nicht erlaubt';
+      } else { devStatus.textContent = 'nur in der App'; devBtn.style.display = 'none'; }
+    };
+    devBtn.onclick = () => {
+      if (window.AndroidBridge && window.AndroidBridge.requestAllFilesAccess) {
+        window.AndroidBridge.requestAllFilesAccess();
+        setTimeout(checkDev, 1500);
+      }
+    };
+    devRow.append(devLbl, devStatus, devBtn); m.appendChild(devRow); checkDev();
     const info = document.createElement('p');
     info.style.marginTop = '12px'; info.style.fontSize = '13px';
     info.textContent = 'Projekte: /workspace · Daten (Chats, Skills, Keys): bleiben nur auf diesem Gerät gespeichert.';
