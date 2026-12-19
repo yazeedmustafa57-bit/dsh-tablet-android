@@ -610,13 +610,19 @@ async function loadFreeModels(){
       const p = m.pricing || {};
       return parseFloat(p.prompt) === 0 && parseFloat(p.completion) === 0 && !/lyria/.test(m.id);
     });
-    freeModels.sort((a,b) => (b.id.startsWith("deepseek/")?1:0) - (a.id.startsWith("deepseek/")?1:0));
+    const PREFERRED = ["deepseek/", "z-ai/glm-5.3:free", "nvidia/nemotron-3-ultra", "z-ai/glm-latest:free",
+                       "nvidia/nemotron-3.5-super-vl", "google/gemma-4-31b", "google/gemma-4-26b"];
+    const rank = id => { const i = PREFERRED.findIndex(p => id.startsWith(p)); return i < 0 ? 99 : i; };
+    freeModels.sort((a,b) => rank(a.id) - rank(b.id));
     const group = $("model").querySelector("optgroup");
-    group.innerHTML = '<option value="openrouter|openrouter/free">Kostenlos · automatisch</option>' +
+    group.innerHTML = '<option value="openrouter|openrouter/free">Kostenlos · automatisch (zufällig)</option>' +
       freeModels.map(m => {
         const vision = (m.architecture?.input_modalities || []).includes("image");
         return '<option value="openrouter|' + m.id + '">' + m.id.replace(":free","") + (vision ? " · Bilder" : "") + "</option>";
       }).join("");
+    // Starkes Gratis-Modell vorauswählen, wenn der Nutzer noch keins gewählt hat
+    // („automatisch“ würfelt jedes Mal ein anderes, oft schwaches Modell → viele Fehler)
+    if (!localStorage.getItem(LS.model) && freeModels.length) savedModel = "openrouter|" + freeModels[0].id;
     applySavedModel();
     updateThinkingState();
     const hasDS = freeModels.some(m => m.id.startsWith("deepseek/"));
@@ -1024,22 +1030,82 @@ $("publishBtn").onclick = publishWeb;
 // So wird aus einer Antwort wirklich eine fertige App/Webseite im Dateien-Bereich.
 function autoCreateFiles(answer){
   const created = [];
+  const defaults = { html:"webseite.html", htm:"webseite.html", py:"programm.py", python:"programm.py",
+                     js:"programm.js", javascript:"programm.js", ts:"programm.ts", css:"style.css",
+                     json:"daten.json", java:"Main.java", kt:"Main.kt", sql:"abfrage.sql" };
+  const saveOne = (name, code) => { files[name] = { content: code, savedAt: Date.now() }; created.push(name); };
   const re = /```(\w*)\n([\s\S]*?)```/g; let m;
   while ((m = re.exec(answer))) {
     const lang = (m[1] || "").toLowerCase();
     const code = m[2].replace(/\n$/, "");
-    const nameMatch = code.match(/^\s*(?:#|\/\/|\/\*|<!--)\s*datei:\s*([^\s*<>]+)/i);
+    // Mehrere Dateien in einem Block? (mehrere datei:-Marker)
+    const marks = [...code.matchAll(/(?:<!--|\/\/|#|\/\*)\s*datei:\s*([^\s*<>]+)/gi)];
+    if (marks.length > 1) {
+      marks.forEach((mk, i) => {
+        const seg = code.slice(mk.index, i + 1 < marks.length ? marks[i + 1].index : code.length).trim();
+        if (seg.split("\n").length >= 2) saveOne(mk[1], seg);
+      });
+      continue;
+    }
+    const nameMatch = marks.length === 1 ? marks[0] : null;
     if (code.split("\n").length < 3 && !nameMatch) continue;
-    const defaults = { html:"webseite.html", htm:"webseite.html", py:"programm.py", python:"programm.py",
-                       js:"programm.js", javascript:"programm.js", ts:"programm.ts", css:"style.css",
-                       json:"daten.json", java:"Main.java", kt:"Main.kt", sql:"abfrage.sql" };
     const name = nameMatch ? nameMatch[1] : (defaults[lang] || null);
     if (!name) continue;
-    files[name] = { content: code, savedAt: Date.now() };
-    created.push(name);
+    saveOne(name, code);
   }
   if (created.length) { persistFiles(); renderFiles(); }
   return [...new Set(created)];
+}
+// Statische Prüfung einer Webseite: offene Tags, doppelte IDs, JS-Ziele, fehlende Dateien
+function validateHtml(name, html){
+  const problems = [];
+  const open = (html.match(/<script[\s>]/gi) || []).length;
+  const close = (html.match(/<\/script\s*>/gi) || []).length;
+  if (open !== close) problems.push("Script-Tags nicht geschlossen (" + open + " geöffnet / " + close + " geschlossen)");
+  const ids = [...html.matchAll(/\bid\s*=\s*"([^"]+)"/gi)].map(x => x[1]);
+  [...new Set(ids.filter((v, i) => ids.indexOf(v) !== i))].forEach(d =>
+    problems.push("ID kommt doppelt vor: " + d));
+  const idSet = new Set(ids);
+  for (const mm of html.matchAll(/getElementById\(\s*["']([^"']+)["']\s*\)/g))
+    if (!idSet.has(mm[1])) problems.push("JS sucht ID, die es im HTML nicht gibt: " + mm[1]);
+  for (const mm of html.matchAll(/querySelector\(\s*["']#([A-Za-z][\w-]*)["']\s*\)/g))
+    if (!idSet.has(mm[1])) problems.push("JS sucht ID, die es im HTML nicht gibt: " + mm[1]);
+  const divOpen = (html.match(/<div[\s>]/gi) || []).length, divClose = (html.match(/<\/div\s*>/gi) || []).length;
+  if (divOpen !== divClose) problems.push("div-Tags nicht ausgeglichen (" + divOpen + " offen / " + divClose + " zu)");
+  for (const mm of html.matchAll(/<(?:link[^>]*href|script[^>]*src)\s*=\s*["']([^"']+)["']/gi)) {
+    const ref = mm[1];
+    if (/^(https?:|data:|#|\/\/)/i.test(ref)) continue;
+    const base = ref.split("/").pop();
+    if (!files[base] && !files[ref]) problems.push("Verbundene Datei fehlt im Workspace: " + ref);
+  }
+  return problems;
+}
+// Webseite wirklich laden und Laufzeit-Fehler sammeln (ohne Fenster)
+function testHtmlCapture(html){
+  return new Promise(resolve => {
+    const errs = []; let done = false;
+    const iframe = document.createElement("iframe");
+    iframe.setAttribute("sandbox", "allow-scripts allow-modals");
+    iframe.style.cssText = "position:fixed;left:-9999px;top:0;width:10px;height:10px;opacity:0;pointer-events:none";
+    const hook = '<scr' + 'ipt>window.addEventListener("error",function(e){try{if(e.message)parent.postMessage({__dshErr:String(e.message)},"*")}catch(x){}});' +
+      'var _ce=console.error.bind(console);console.error=function(){try{parent.postMessage({__dshErr:"console.error: "+[].join.call(arguments," ")},"*")}catch(x){} _ce.apply(null,arguments)};<\/scr' + 'ipt>';
+    const hooked = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, mm => mm + "\n" + hook) : hook + html;
+    function finish(){
+      if (done) return; done = true;
+      window.removeEventListener("message", onMsg);
+      clearTimeout(timer);
+      iframe.remove();
+      resolve([...new Set(errs)]);
+    }
+    function onMsg(e){
+      if (e.source === iframe.contentWindow && e.data && e.data.__dshErr) errs.push(String(e.data.__dshErr));
+    }
+    window.addEventListener("message", onMsg);
+    const timer = setTimeout(finish, 3500);
+    iframe.onload = () => setTimeout(finish, 1200);
+    iframe.srcdoc = hooked;
+    document.body.appendChild(iframe);
+  });
 }
 
 // ================= Datei-Vorschau & Testen =================
@@ -1517,7 +1583,16 @@ async function autoTestFiles(created){
   const failures = [];
   for (const n of created) {
     if (!files[n]) continue;
-    if (/\.(js)$/i.test(n)) {
+    if (/\.html?$/i.test(n)) {
+      const problems = validateHtml(n, files[n].content);
+      const errs = await testHtmlCapture(files[n].content);
+      const all = [...errs, ...problems];
+      const bad = errs.length > 0 ||
+        problems.some(p => /nicht geschlossen|nicht gibt|fehlt im Workspace|doppelt|nicht ausgeglichen/.test(p));
+      addToolCard("Prüfen: " + n + " (Webseite)", !bad,
+        all.length ? all.join("\n") : "Keine Fehler gefunden ✓ (Tags, IDs, Verweise und Laufzeit geprüft)");
+      if (bad) failures.push({ name: n, error: all.join("\n") });
+    } else if (/\.(js)$/i.test(n)) {
       const out = await captureJs(files[n].content);
       const bad = /FEHLER/.test(out);
       addToolCard("Ausführen: " + n + " (JavaScript)", !bad, out);
@@ -1540,7 +1615,8 @@ const SYSTEM = {
     "Wenn der Nutzer etwas bauen will (App, Webseite, Spiel, Programm):\n" +
     "- Liefere IMMER vollständigen, sofort lauffähigen Code – nie abkürzen, nie Platzhalter wie „...restlicher Code“.\n" +
     "- Jede Datei in einem eigenen Code-Block, erste Zeile als Kommentar mit Dateiname: // datei: index.html oder # datei: main.py\n" +
-    "- Eine Webseite/App: am besten getrennte Dateien index.html + style.css + script.js (der Build in der App bündelt sie automatisch zu einer fertigen Seite) – schön gestaltet, mobilfreundlich, auf Deutsch. Für kleine Sachen reicht eine einzelne index.html.\n" +
+    "- Eine Webseite/App: **eine einzige index.html** (HTML+CSS+JS zusammen) ist am zuverlässigsten – schön gestaltet, mobilfreundlich, auf Deutsch. Nur bei größeren Projekten trennen (index.html + style.css + script.js) und korrekt verlinken.\n" +
+    "- **Vor dem Antworten selbst prüfen (wichtig!):** 1) Alle HTML-Tags geschlossen? 2) Jedes getElementById/querySelector(id) gibt es wirklich im HTML? 3) Script ans Ende vom body oder DOMContentLoaded – nie zu früh. 4) Keine fetch-Aufrufe zu lokalen Dateien. 5) Jeder Knopf, jedes Menü, jedes Formular muss wirklich funktionieren – keine Deko ohne Funktion. 6) Keine externen Bild-URLs (können kaputt sein) – lieber CSS-Farben, Verläufe und Inline-SVG-Icons. 7) Ein Fehler im JS macht die ganze Seite kaputt – schreibe sauberen, einfachen Code ohne unnötige Komplexität.\n" +
     "- Erkläre danach in 2–3 einfachen Sätzen, was sie macht und wie man sie öffnet.\n" +
     "- Prüfe den Code selbst und schreibe einen kurzen Satz „Getestet: …“ dazu.\n" +
     "- Frage höchstens EINE kurze Rückfrage, wenn wirklich etwas fehlt – sonst einfach bauen.\n" +
