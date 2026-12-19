@@ -2186,7 +2186,7 @@ $("composer").addEventListener("submit", async e => {
         // Alles selber machen: erst bauen + veröffentlichen, sonst Webseite sofort anzeigen
         const published = await maybeAutoPublish(created);
         const html = created.find(n => /\.html?$/i.test(n));
-        if (!published && html) setTimeout(() => previewFile(html), 400);
+        if (html) setTimeout(() => runCode("Vorschau: " + html, html, files[html].content), 400);
         appendSummary(bubble, created, failures, published || null);
         finishTurnSteps(failures.length === 0);
       }
