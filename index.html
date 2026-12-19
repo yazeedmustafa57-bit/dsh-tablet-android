@@ -317,7 +317,7 @@ function saveSessions(){
   }
 }
 function titleFrom(msgs){
-  const first = msgs.find(m => m.role === 'user');
+  const first = msgs.find(m => m.role === 'user' && !m.hidden);
   const t = (first ? (first.display || first.content) : '').replace(/\s+/g, ' ').trim();
   return t ? t.slice(0, 48) : '';
 }
@@ -423,6 +423,13 @@ const SYSTEM = {
     "- Fragt der Nutzer nach GitHub, seinem Repo oder seinem Gerät/Tablet, prüft die App automatisch (Werkzeug-Karten im Chat) und schickt dir echte Daten mit [Automatische GitHub-/Geräte-Prüfung]. Nutze diese Daten, erfinde nichts über Konto oder Gerät.\n" +
     "- Es gibt ein Terminal (Knopf >_ unten) mit Befehlen wie ls, cat, python, node, grep und /-Befehle (/help, /build, /publish, /test). Erwähne das, wenn es passt.\n" +
     "- Geräte-Zugriff: Will der Nutzer an echte Dateien vom Tablet (Fotos, Downloads, Dokumente), nutze im Terminal `sys <befehl>` oder Pfade wie /sdcard/Download – in der App läuft das auf dem echten Gerät (der Nutzer erlaubt es einmal in den Einstellungen).\n\n" +
+    "WERKZEUGE (wie ein Agent – nutze sie, wenn du etwas prüfen oder ändern willst):\n" +
+    "Antworte dafür NUR mit einer Zeile: TOOL: {\"name\":\"read_file\",\"args\":{\"path\":\"index.html\"}}\n" +
+    "Du bekommst das Ergebnis und darfst weitere Werkzeuge aufrufen (max. 6 Runden). " +
+    "Verfügbar: list_dir {path}, read_file {path}, write_file {path, content}, edit_file {path, old, new}, " +
+    "run_command {cmd}, test_file {path}, build, publish, github_status, device_info.\n" +
+    "Beispiel: TOOL: {\"name\":\"read_file\",\"args\":{\"path\":\"index.html\"}}\n" +
+    "Wenn du fertig bist, antworte normal (ohne TOOL).\n\n" +
     "Antworte liebevoll und geduldig, auch wenn der Nutzer dasselbe nochmal fragt. " +
     "Erkläre ganz einfach ohne Fachbegriffe (der Nutzer ist neu am Computer) – höchstens 3 kurze Sätze zur Erklärung, der Code steht ja schon in der Datei.",
   general: "Du bist ein hilfreicher, freundlicher Assistent auf einem Android-Tablet. Antworte immer auf Deutsch, " +
@@ -1034,7 +1041,7 @@ function projNameOf(s){ const p = projects.find(x => x.path === s.projectPath); 
 function state(){
   const t = currentThread();
   return {
-    version: '24.0',
+    version: '25.0',
     models: modelsList.map(m => m.label),
     model: currentModelEntry().label,
     effort: SET.effort, mode: SET.mode,
@@ -1053,6 +1060,7 @@ function state(){
 }
 function replay(thread){
   thread.messages.forEach(m => {
+    if (m.hidden) return; // Werkzeug-Ergebnisse nicht als Chat-Nachricht zeigen
     if (m.role === 'user') emit({ type: 'user', text: m.display || m.content });
     else {
       emit({ type: 'text', text: m.content });
@@ -1102,6 +1110,86 @@ function switchThread(t){
   emit({ type: 'reset' });
   replay(t);
   pushState();
+}
+
+// ---------- Werkzeug-Schleife wie beim Agenten: das Modell entscheidet selbst ----------
+function parseToolRequests(text){
+  const out = [];
+  const clean = text.replace(/```(?:json|tool)?\n?([\s\S]*?)```/g, (m, inner) => inner);
+  const re = /^\s*TOOL:\s*(\{[\s\S]*?\})\s*$/gim;
+  let m;
+  while ((m = re.exec(clean))) {
+    try {
+      const j = JSON.parse(m[1]);
+      if (j && j.name) out.push({ name: String(j.name), args: j.args || j.arguments || {} });
+    } catch (e) { /* ungültiges JSON ignorieren */ }
+  }
+  return out;
+}
+async function executeAgentTool(r){
+  const args = r.args || {};
+  try {
+    switch (r.name) {
+      case 'list_dir': {
+        let out = "";
+        const p = String(args.path || "").replace(/\/$/, "");
+        await tool("ag-l-" + (++toolSeq), "list_dir", p || ".", null, async () => {
+          out = Object.keys(files).filter(k => !p || k === p || k.startsWith(p + "/")).sort().join("\n") || "(leer)";
+          return out;
+        });
+        return out;
+      }
+      case 'read_file': {
+        let out = "";
+        await tool("ag-r-" + (++toolSeq), "read_file", String(args.path || ""), null, async () => {
+          out = files[args.path]
+            ? files[args.path].content.slice(0, 8000)
+            : "Datei nicht gefunden: " + args.path + "\nVorhanden: " + Object.keys(files).slice(0, 30).join(", ");
+          return out;
+        });
+        return out;
+      }
+      case 'write_file': {
+        let done = "Nicht geschrieben (abgelehnt).";
+        await tool("ag-w-" + (++toolSeq), "write_file", args.path + "\n" + String(args.content || "").slice(0, 160), "write", async () => {
+          files[args.path] = { content: String(args.content || ""), savedAt: Date.now() };
+          saveFiles();
+          done = "Geschrieben: " + args.path + " (" + String(args.content || "").length + " Zeichen)";
+          return done;
+        });
+        return done;
+      }
+      case 'edit_file': {
+        if (!files[args.path]) return "Datei nicht gefunden: " + args.path;
+        const oldText = String(args.old || "");
+        const cur = files[args.path].content;
+        if (!oldText || cur.split(oldText).length - 1 !== 1)
+          return "Fehler: „old“ muss genau einmal in " + args.path + " vorkommen (" + (oldText ? cur.split(oldText).length - 1 : 0) + "× gefunden). Lies die Datei neu und versuche es nochmal.";
+        files[args.path] = { content: cur.replace(oldText, String(args.new || "")), savedAt: Date.now() };
+        saveFiles();
+        return "Geändert: " + args.path;
+      }
+      case 'run_command': {
+        let out = "";
+        await tool("ag-c-" + (++toolSeq), "run_command", String(args.cmd || ""), "cmd", async (line) => {
+          out = await runShell(String(args.cmd || ""));
+          if (out) line(out);
+          return out;
+        });
+        return out || "(keine Ausgabe)";
+      }
+      case 'test_file': {
+        const fail = await testOneFile(args.path);
+        return fail ? "FEHLGESCHLAGEN: " + fail.name + "\n" + fail.error : "Test bestanden: " + args.path;
+      }
+      case 'build': return buildWebFile();
+      case 'publish': { const u = await publishWebText(buildHtml()); return "Veröffentlicht: " + u; }
+      case 'github_status': return await ghStatusText();
+      case 'device_info': return deviceText();
+      default: return "Unbekanntes Werkzeug: " + r.name +
+        "\nVerfügbar: list_dir, read_file, write_file, edit_file, run_command, test_file, build, publish, github_status, device_info";
+    }
+  } catch (e) { return "Fehler: " + (e && e.message || e); }
 }
 
 // ---------- Werkzeug mit Freigabe ----------
@@ -1584,6 +1672,24 @@ async function agent(text){
     }
     answer = await callModel({ autoContext });
     if (answer === null) { finishTurnSteps(false); return; }
+    // Werkzeug-Schleife: Modell kann selbst Werkzeuge anfordern (wie beim Agenten)
+    let toolRounds = 0;
+    while (toolRounds < 6) {
+      const reqs = parseToolRequests(answer);
+      if (!reqs.length) break;
+      toolRounds++;
+      setPhase('Ausführen');
+      const visible = answer.replace(/^\s*TOOL:.*$/gim, '').trim();
+      if (visible) emit({ type: 'text', text: visible });
+      for (const r of reqs) {
+        const out = await executeAgentTool(r);
+        thread.messages.push({ role: 'user', hidden: true, at: Date.now(),
+          content: '[Werkzeug-Ergebnis: ' + r.name + ']\n' + String(out).slice(0, 3000) });
+      }
+      saveSessions();
+      answer = await callModel({});
+      if (answer === null) { finishTurnSteps(false); return; }
+    }
     assistantMsg = { role: 'assistant', content: answer, at: Date.now() };
     thread.messages.push(assistantMsg);
     thread.updatedAt = Date.now();
@@ -1735,7 +1841,7 @@ async function handleSlashText(text){
 function state(){
   const t = currentThread();
   return {
-    version: '24.0',
+    version: '25.0',
     models: modelsList.map(m => m.label),
     model: currentModelEntry().label,
     effort: SET.effort, mode: SET.mode,
@@ -1755,6 +1861,7 @@ function state(){
 function pushState(){ emit({ type: 'state' }); }
 function replay(thread){
   thread.messages.forEach(m => {
+    if (m.hidden) return; // Werkzeug-Ergebnisse nicht als Chat-Nachricht zeigen
     if (m.role === 'user') emit({ type: 'user', text: m.display || m.content });
     else {
       emit({ type: 'text', text: m.content });
@@ -2150,6 +2257,8 @@ function bubble(cls, text) {
   log.appendChild(d); maybeScroll(); return d;
 }
 const ICON = { list_dir: '📂', read_file: '📄', write_file: '✏️', edit_file: '🩹', run_command: '⚡' };
+// TOOL-Zeilen nie im Chat anzeigen – sie sind nur die interne Werkzeug-Sprache
+const stripToolLines = t => String(t || '').replace(/^\s*TOOL:\s*\{.*$/gim, '').trim();
 function handle(ev) {
   if (ev.type === 'state') return refresh();
   if (ev.type === 'reset') { log.innerHTML = ''; for (const k in cards) delete cards[k]; return; }
@@ -2158,7 +2267,7 @@ function handle(ev) {
   else if (ev.type === 'livetext') {
     let b = cards.__live;
     if (!b) { b = bubble('a', ''); cards.__live = b; }
-    b.textContent = ev.text; maybeScroll();
+    b.textContent = stripToolLines(ev.text) || '…'; maybeScroll();
   }
   else if (ev.type === 'steps') {
     if (window.__renderSteps) log.appendChild(window.__renderSteps(ev.steps));
@@ -2173,7 +2282,8 @@ function handle(ev) {
   else if (ev.type === 'text') {
     const live = cards.__live;
     if (live) { delete cards.__live; live.remove(); }
-    bubble('a', ev.text);
+    const shown = stripToolLines(ev.text);
+    if (shown) bubble('a', shown);
   }
   else if (ev.type === 'info') bubble('s', ev.text);
   else if (ev.type === 'error') bubble('e', '⚠ ' + ev.text);
