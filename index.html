@@ -283,8 +283,24 @@
       <div class="row" style="margin-top:10px">
         <button id="buildBtn" class="btn small good" type="button">🔨 Build (Webseite bündeln)</button>
       </div>
-      <div class="hint">Der Build steckt alle Dateien (HTML + CSS + JS) zu <b>einer fertigen Webseite</b> zusammen und erstellt
-        <b>netlify-upload.zip</b> – das ziehst du auf app.netlify.com/drop und bekommst deinen Link.</div>
+      <div class="hint">Der Build steckt alle Dateien (HTML + CSS + JS) zu <b>einer fertigen Webseite</b> zusammen
+        (<b>build-index.html</b>) und erstellt <b>netlify-upload.zip</b> für Netlify.</div>
+
+      <h3 id="publishSection">Webseite veröffentlichen · GitHub (echter Link)</h3>
+      <label for="ghToken">GitHub-Token (scopes: repo)</label>
+      <input id="ghToken" type="password" autocomplete="off" placeholder="ghp_…">
+      <div class="row">
+        <button id="saveGhToken" class="btn small" type="button">Speichern</button>
+        <a class="btn small" style="text-decoration:none" href="https://github.com/settings/tokens/new?scopes=repo&description=DSH%20Tablet%20App" target="_blank" rel="noopener">Token erstellen</a>
+      </div>
+      <label for="ghRepo">Name deiner Webseite (Repo)</label>
+      <input id="ghRepo" type="text" placeholder="meine-webseite">
+      <div class="row">
+        <button id="publishBtn" class="btn small good" type="button">🚀 Webseite veröffentlichen</button>
+      </div>
+      <div class="hint">Die App baut deine Webseite, lädt sie auf GitHub hoch und schaltet <b>GitHub Pages</b> ein.
+        Dann bekommst du eine echte Adresse wie <b>name.github.io/meine-webseite</b> – die kann jeder öffnen.
+        Der Token bleibt nur auf deinem Tablet.</div>
       <label for="newFileName">Neue Datei (Name)</label>
       <input id="newFileName" type="text" placeholder="z. B. meine-app.py">
       <label for="newFileContent">Inhalt</label>
@@ -762,7 +778,7 @@ function renderFiles(){
       const open = document.createElement("button"); open.className = "btn small"; open.textContent = "Öffnen";
       open.onclick = () => previewFile(n);
       row.append(open);
-      if (/\.(html?|js)$/i.test(n)) {
+      if (/\.(html?|js|py)$/i.test(n)) {
         const test = document.createElement("button"); test.className = "btn small good"; test.textContent = "▶ Testen";
         test.onclick = () => testFile(n);
         row.append(test);
@@ -845,13 +861,10 @@ async function downloadZip(name, bytes){
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 3000);
 }
-async function buildProject(){
+function buildHtml(){
   const names = Object.keys(files);
   const entry = names.find(n => /^index\.html$/i.test(n)) || names.find(n => /\.html?$/i.test(n));
-  if (!entry) {
-    alert("Keine HTML-Datei gefunden.\nLass dir zuerst eine Webseite erstellen (z. B. index.html) – dann bündelt der Build alles.");
-    return;
-  }
+  if (!entry) return null;
   const byName = href => names.find(n => n === href || n.endsWith("/" + href.split("/").pop()));
   let html = files[entry].content;
   // CSS-Dateien einbetten
@@ -866,6 +879,14 @@ async function buildProject(){
     if (!key) return m;
     return "<scr" + "ipt" + pre + post + ">\n" + files[key].content.replace(/<\/script/gi, "<\\/script") + "\n<" + "/scr" + "ipt>";
   });
+  return html;
+}
+async function buildProject(){
+  const html = buildHtml();
+  if (!html) {
+    alert("Keine HTML-Datei gefunden.\nLass dir zuerst eine Webseite erstellen (z. B. index.html) – dann bündelt der Build alles.");
+    return;
+  }
   files["build-index.html"] = { content: html, savedAt: Date.now() };
   persistFiles(); renderFiles();
   systemNote("🔨 Build fertig: build-index.html · " + fmtTime(Date.now()));
@@ -875,6 +896,78 @@ async function buildProject(){
   systemNote("📦 netlify-upload.zip heruntergeladen – auf app.netlify.com/drop ziehen, fertig ist dein Link");
 }
 $("buildBtn").onclick = buildProject;
+
+// ================= Veröffentlichen (GitHub Pages) =================
+$("ghToken").value = localStorage.getItem("dshTablet.ghToken") || "";
+$("ghRepo").value = localStorage.getItem("dshTablet.ghRepo") || "meine-webseite";
+$("saveGhToken").onclick = () => {
+  localStorage.setItem("dshTablet.ghToken", $("ghToken").value.trim());
+  localStorage.setItem("dshTablet.ghRepo", $("ghRepo").value.trim());
+  alert($("ghToken").value.trim() ? "GitHub-Token gespeichert." : "Kein Token eingegeben.");
+};
+async function ghApi(token, method, path, body){
+  const res = await fetch("https://api.github.com" + path, {
+    method,
+    headers: { "Authorization": "Bearer " + token, "Accept": "application/vnd.github+json",
+               "Content-Type": "application/json" },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  const text = await res.text();
+  let json = null; try { json = JSON.parse(text); } catch {}
+  if (!res.ok) {
+    const err = new Error("GitHub " + res.status + " " + ((json && json.message) || text.slice(0, 150)));
+    err.status = res.status; throw err;
+  }
+  return json;
+}
+async function publishWeb(){
+  const token = $("ghToken").value.trim();
+  const repoName = ($("ghRepo").value.trim() || "meine-webseite").replace(/[^a-zA-Z0-9._-]/g, "-").replace(/^-+|-+$/g, "") || "meine-webseite";
+  localStorage.setItem("dshTablet.ghToken", token);
+  localStorage.setItem("dshTablet.ghRepo", repoName);
+  if (!token) {
+    showError("Fürs Veröffentlichen: oben in „Webseite veröffentlichen“ deinen GitHub-Token eintragen (Knopf „Token erstellen“, Haken bei repo), dann Speichern.");
+    openSidebar("publishSection"); return;
+  }
+  const html = buildHtml();
+  if (!html) { alert("Keine HTML-Datei gefunden.\nLass dir zuerst eine Webseite erstellen (z. B. index.html) – dann bündelt der Build alles."); return; }
+  files["build-index.html"] = { content: html, savedAt: Date.now() };
+  persistFiles(); renderFiles();
+  systemNote("🔨 Build fertig · " + fmtTime(Date.now()));
+  try {
+    systemNote("🚀 Veröffentlichen läuft …");
+    const me = await ghApi(token, "GET", "/user");
+    const login = me.login;
+    let repo = null;
+    try { repo = await ghApi(token, "GET", "/repos/" + login + "/" + repoName); }
+    catch (e) { if (e.status !== 404) throw e; }
+    if (!repo)
+      repo = await ghApi(token, "POST", "/user/repos", { name: repoName, description: "Mit DSH Tablet erstellt", private: false, auto_init: false });
+    let sha = null;
+    try { const cur = await ghApi(token, "GET", "/repos/" + login + "/" + repoName + "/contents/index.html"); sha = cur.sha; }
+    catch (e) { if (e.status !== 404) throw e; }
+    const payload = { message: "Webseite mit DSH Tablet veröffentlicht", content: btoa(unescape(encodeURIComponent(html))), branch: "main" };
+    if (sha) payload.sha = sha;
+    await ghApi(token, "PUT", "/repos/" + login + "/" + repoName + "/contents/index.html", payload);
+    let pages = null;
+    try { pages = await ghApi(token, "POST", "/repos/" + login + "/" + repoName + "/pages", { source: { branch: "main", path: "/" } }); }
+    catch (e) { if (e.status !== 409 && e.status !== 422) throw e; }
+    if (!pages) pages = await ghApi(token, "GET", "/repos/" + login + "/" + repoName + "/pages");
+    const pageUrl = pages.html_url || ("https://" + login + ".github.io/" + repoName + "/");
+    systemNote("🌐 Deine Webseite ist online: " + pageUrl + " · " + fmtTime(Date.now()));
+    showError("🎉 Veröffentlicht! Deine Adresse:\n" + pageUrl + "\nAntippen zum Kopieren – die Seite ist in 1–2 Minuten für alle da.");
+    const a = document.createElement("a");
+    a.href = pageUrl; a.target = "_blank"; a.rel = "noopener";
+    a.className = "btn"; a.textContent = "🌐 Meine Webseite öffnen"; a.style.marginTop = "8px";
+    a.onclick = ev => { ev.preventDefault(); openExternal(pageUrl); };
+    chatInner.appendChild(a); scrollDown();
+  } catch (e) {
+    console.error(e);
+    showError("Veröffentlichen fehlgeschlagen: " + e.message +
+      "\n\nPrüfen: Token richtig (Haken bei „repo“)? Internet an? Repo-Name ohne Leerzeichen?");
+  }
+}
+$("publishBtn").onclick = publishWeb;
 
 // Erkennt Code-Blöcke mit Dateiname (Kommentar „datei: …“ oder Typ) und legt sie als Dateien an.
 // So wird aus einer Antwort wirklich eine fertige App/Webseite im Dateien-Bereich.
@@ -927,7 +1020,36 @@ function previewFile(n){
 }
 
 function testFile(n){ runCode("Test: " + n, n, files[n].content); }
+let pyodideCache = null;
+async function runPython(title, name, code){
+  openModal("▶ " + title, body => {
+    const note = document.createElement("div"); note.className = "hint";
+    note.textContent = "Python läuft direkt auf deinem Tablet (Pyodide) – einmalig laden, dann geht es schnell.";
+    const out = document.createElement("pre");
+    out.style.cssText = "background:#141519;border:1px solid #26292f;border-radius:12px;padding:12px;white-space:pre-wrap;font-size:13.5px;margin:0";
+    out.textContent = "⏳ Python wird geladen …";
+    body.append(note, out);
+    (async () => {
+      try {
+        if (!pyodideCache) {
+          const mod = await import("https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide.mjs");
+          pyodideCache = await mod.loadPyodide({ indexURL: "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/" });
+        }
+        const py = pyodideCache;
+        const buf = { text: "" };
+        py.setStdout({ batched: s => { buf.text += s + "\n"; } });
+        py.setStderr({ batched: s => { buf.text += s + "\n"; } });
+        out.textContent = "";
+        await py.runPythonAsync(code);
+        out.textContent = (buf.text || "(keine Ausgabe)") + "\n--- Test beendet ---";
+      } catch (e) {
+        out.textContent = "FEHLER: " + (e && e.message ? String(e.message).split("\n").slice(-3).join("\n") : e);
+      }
+    })();
+  });
+}
 function runCode(title, name, content){
+  if (/\.py$/i.test(name)) { runPython(title, name, content); return; }
   const isHtml = /\.html?$/i.test(name);
   let srcdoc = content;
   if (!isHtml) {
@@ -969,7 +1091,8 @@ const SYSTEM = {
     "- Erkläre danach in 2–3 einfachen Sätzen, was sie macht und wie man sie öffnet.\n" +
     "- Prüfe den Code selbst und schreibe einen kurzen Satz „Getestet: …“ dazu.\n" +
     "- Frage höchstens EINE kurze Rückfrage, wenn wirklich etwas fehlt – sonst einfach bauen.\n" +
-    "- Wenn der Nutzer einen Link oder Hosting will: Sag ehrlich, dass du keinen Server hast, aber die Datei liegt schon in der App und lässt sich sofort ansehen. Nenne dann Netlify Drop (app.netlify.com/drop, kostenlos, ohne Konto) oder GitHub Pages als einfache Wege. Antworte NIE nur mit „kann ich nicht“.\n\n" +
+    "- Wenn der Nutzer einen Link will: Die fertige Webseite liegt als build-index.html in der App. Er tippt links bei „Dateien“ auf Build und dann auf „Webseite veröffentlichen“ – die App lädt sie auf GitHub Pages hoch und gibt ihm eine echte Adresse (name.github.io/…). Erkläre das kurz und warm. Sag nie nur „kann ich nicht“.\n" +
+    "- Die App kann Code wirklich ausführen: HTML/JS über ▶ Vorschau/Testen, Python über ▶ Testen. Sage dem Nutzer, wo er das findet.\n\n" +
     "Antworte liebevoll und geduldig, auch wenn der Nutzer dasselbe nochmal fragt.",
   general: "Du bist ein hilfreicher, freundlicher Assistent auf einem Android-Tablet. Antworte immer auf Deutsch, " +
     "natürlich und warm wie ein guter Freund – kein Roboter-Ton. Wenn Code nötig ist, gib ihn vollständig " +
