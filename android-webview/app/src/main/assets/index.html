@@ -319,6 +319,9 @@
         <button id="buildBtn" class="btn small good" type="button">🔨 Build (Webseite bündeln)</button>
       </div>
       <label class="checkRow"><input type="checkbox" id="autoFix" checked> Automatisch testen &amp; Fehler reparieren</label>
+      <label class="checkRow"><input type="checkbox" id="autoPublish" checked> Automatisch bauen &amp; veröffentlichen</label>
+      <div class="hint">Wenn eine Webseite erstellt wird und der GitHub-Token gespeichert ist, macht die App alles selbst:
+        bauen → hochladen → den echten Link hier in den Chat schreiben. Du musst nichts drücken.</div>
       <div class="hint">Nach jeder Antwort mit Code führt die App die Dateien aus (Werkzeug-Karten im Chat).
         Schlägt ein Test fehl, bittet sie das Modell automatisch um eine Korrektur.</div>
       <div class="hint">Der Build steckt alle Dateien (HTML + CSS + JS) zu <b>einer fertigen Webseite</b> zusammen
@@ -1169,6 +1172,20 @@ renderFiles();
 // ================= Shell / Terminal =================
 $("autoFix").checked = localStorage.getItem("dshTablet.autoFix") !== "0";
 $("autoFix").addEventListener("change", e => localStorage.setItem("dshTablet.autoFix", e.target.checked ? "1" : "0"));
+$("autoPublish").checked = localStorage.getItem("dshTablet.autoPublish") !== "0";
+$("autoPublish").addEventListener("change", e => localStorage.setItem("dshTablet.autoPublish", e.target.checked ? "1" : "0"));
+// Nach dem Erstellen einer Webseite: automatisch bauen + veröffentlichen (wenn Token da ist)
+async function maybeAutoPublish(created){
+  if (!$("autoPublish").checked) return false;
+  const html = created.find(n => /\.html?$/i.test(n));
+  if (!html) return false;
+  if (!$("ghToken").value.trim()) {
+    systemNote("💡 Fast fertig: Für den automatischen Link einmal den GitHub-Token links eintragen (Veröffentlichen-Bereich) – danach geht alles von allein.");
+    return false;
+  }
+  await publishWeb();
+  return true;
+}
 let shellCwd = localStorage.getItem("dshTablet.shellCwd") || "";
 function splitShell(line){
   const tokens = []; let cur = "", q = null, has = false;
@@ -1664,9 +1681,10 @@ $("composer").addEventListener("submit", async e => {
           "\nBitte korrigiere den Code und gib die vollständige, korrigierte Datei " + f.name + " erneut aus.";
         setTimeout(() => $("composer").requestSubmit(), 700);
       } else {
-        // Webseite sofort anzeigen, damit man nicht selbst suchen muss
+        // Alles selber machen: erst bauen + veröffentlichen, sonst Webseite sofort anzeigen
+        const published = await maybeAutoPublish(created);
         const html = created.find(n => /\.html?$/i.test(n));
-        if (html) setTimeout(() => previewFile(html), 400);
+        if (!published && html) setTimeout(() => previewFile(html), 400);
       }
     }
   } catch (err) {
