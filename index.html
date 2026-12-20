@@ -1041,7 +1041,7 @@ function projNameOf(s){ const p = projects.find(x => x.path === s.projectPath); 
 function state(){
   const t = currentThread();
   return {
-    version: '25.0',
+    version: '26.0',
     models: modelsList.map(m => m.label),
     model: currentModelEntry().label,
     effort: SET.effort, mode: SET.mode,
@@ -1503,8 +1503,26 @@ function __openPreview(name, content){
     dl.className = 'btn small'; dl.textContent = 'Herunterladen';
     dl.onclick = () => download(name, ta.value);
     row.append(save, dl);
+    if (/\.html?$/i.test(name)) {
+      const ob = document.createElement('button');
+      ob.className = 'btn small'; ob.textContent = '🌐 Im Browser öffnen';
+      ob.onclick = () => openHtmlInBrowser(name, inlineAssets(ta.value));
+      row.appendChild(ob);
+    }
     m.append(ta, row);
   });
+}
+// Fertige Webseite im echten Browser öffnen (APK: Systembrowser · Browser: neuer Tab)
+function openHtmlInBrowser(name, content){
+  if (window.AndroidBridge && window.AndroidBridge.openHtml) {
+    const bytes = new TextEncoder().encode(content);
+    let bin = ""; const CH = 0x8000;
+    for (let i = 0; i < bytes.length; i += CH) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + CH));
+    window.AndroidBridge.openHtml(name, btoa(bin));
+    return;
+  }
+  const url = URL.createObjectURL(new Blob([content], { type: "text/html" }));
+  window.open(url, "_blank");
 }
 function openRunPreview(name, content){
   let src = content !== undefined ? content : (files[name] && files[name].content);
@@ -1532,10 +1550,15 @@ function openRunPreview(name, content){
     full.type = 'button'; full.className = 'btn small'; full.textContent = '⛶ Vollbild';
     full.onclick = () => $('modalBg').classList.toggle('full');
     row.appendChild(full);
+    const pageSrc = /\.html?$/i.test(name) ? src : jsTestSrcdoc(src);
+    const openExt = document.createElement('button');
+    openExt.type = 'button'; openExt.className = 'btn small'; openExt.textContent = '🌐 Im Browser öffnen';
+    openExt.onclick = () => openHtmlInBrowser(/\.html?$/i.test(name) ? name : name + '.html', pageSrc);
+    row.appendChild(openExt);
     const iframe = document.createElement('iframe');
     iframe.setAttribute('sandbox', 'allow-scripts allow-modals');
     iframe.className = 'previewFrame';
-    iframe.srcdoc = /\.html?$/i.test(name) ? src : jsTestSrcdoc(src);
+    iframe.srcdoc = pageSrc;
     m.append(note, row, iframe);
   });
 }
@@ -1841,7 +1864,7 @@ async function handleSlashText(text){
 function state(){
   const t = currentThread();
   return {
-    version: '25.0',
+    version: '26.0',
     models: modelsList.map(m => m.label),
     model: currentModelEntry().label,
     effort: SET.effort, mode: SET.mode,
@@ -2082,7 +2105,8 @@ window.__dsh = {
   get files(){ return files; },
   get sessions(){ return sessions; },
   inlineAssets, validateHtml, buildHtml, runShell, captureJs, capturePy,
-  parseCodeBlocks, saveBlock, state, cleanKey, openRunPreview, saveFiles, previewFile: __openPreview
+  parseCodeBlocks, saveBlock, state, cleanKey, openRunPreview, saveFiles, previewFile: __openPreview,
+  openHtmlInBrowser
 };
 
 window.NovaDemo = {
@@ -2298,7 +2322,7 @@ function handle(ev) {
     c.append(h, sub);
     const det = document.createElement('details'), sm = document.createElement('summary'), pre = document.createElement('pre');
     sm.textContent = 'Ausgabe'; pre.textContent = ev.detail || ''; det.append(sm, pre); c.appendChild(det);
-    log.appendChild(c); cards[ev.id] = { c, st: s, det, pre }; maybeScroll();
+    log.appendChild(c); cards[ev.id] = { c, st: s, det, pre, t0: Date.now() }; maybeScroll();
   }
   else if (ev.type === 'approval') {
     const k = cards[ev.id]; if (!k) return;
@@ -2317,7 +2341,8 @@ function handle(ev) {
   }
   else if (ev.type === 'result') {
     const k = cards[ev.id]; if (!k) return;
-    k.c.classList.add(ev.ok ? 'good' : 'bad'); k.st.textContent = ev.ok ? '✓ fertig' : '✗ Fehler';
+    const secs = k.t0 ? ((Date.now() - k.t0) / 1000).toFixed(1).replace(".", ",") + "s" : "";
+    k.c.classList.add(ev.ok ? 'good' : 'bad'); k.st.textContent = (ev.ok ? '✓ fertig' : '✗ Fehler') + (secs ? ' · ' + secs : '');
     if (ev.output && k.pre) { k.pre.textContent = ev.output; k.det.open = true; }
     maybeScroll();
   }

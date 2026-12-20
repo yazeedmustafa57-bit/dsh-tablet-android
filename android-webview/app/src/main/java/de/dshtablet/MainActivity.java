@@ -135,6 +135,32 @@ public class MainActivity extends Activity {
             }
         }
 
+        /** Speichert eine fertige Webseite und öffnet sie im System-Browser. */
+        @JavascriptInterface
+        public void openHtml(String name, String base64Content) {
+            try {
+                byte[] data = Base64.decode(base64Content, Base64.DEFAULT);
+                String safeName = name.replaceAll("[^a-zA-Z0-9._-]", "_");
+                if (!safeName.toLowerCase().endsWith(".html") && !safeName.toLowerCase().endsWith(".htm"))
+                    safeName += ".html";
+                android.content.ContentValues values = new android.content.ContentValues();
+                values.put(android.provider.MediaStore.Downloads.DISPLAY_NAME, safeName);
+                values.put(android.provider.MediaStore.Downloads.MIME_TYPE, "text/html");
+                values.put(android.provider.MediaStore.Downloads.RELATIVE_PATH,
+                        Environment.DIRECTORY_DOWNLOADS + "/DSH-Tablet");
+                Uri uri = getContentResolver().insert(
+                        android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                if (uri == null) throw new Exception("Speichern fehlgeschlagen");
+                try (OutputStream out = getContentResolver().openOutputStream(uri)) { out.write(data); }
+                Intent i = new Intent(Intent.ACTION_VIEW);
+                i.setDataAndType(uri, "text/html");
+                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(i);
+            } catch (Exception e) {
+                Toast.makeText(MainActivity.this, "Konnte nicht öffnen: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            }
+        }
+
         /** Darf die App alle Dateien auf dem Gerät lesen/schreiben? */
         @JavascriptInterface
         public boolean hasAllFilesAccess() {
