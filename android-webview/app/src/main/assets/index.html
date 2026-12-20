@@ -161,6 +161,11 @@
     background:#211a12;border:1px solid #4d3d22;border-radius:12px;padding:10px 13px;line-height:1.5}
   .heroKeyHint .linkBtn{color:#ffd9a0;text-decoration:underline;background:none;border:0;cursor:pointer;font:inherit;padding:0}
   .round.send:disabled{opacity:.4}
+  .previewCard{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card);align-self:stretch}
+  .pcHead{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);font-size:13.5px}
+  .pcHead span{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pcFrame{width:100%;height:340px;border:0;background:#fff;display:block}
+  @media(max-width:600px){ .pcFrame{height:260px} }
   #attChips{display:flex;gap:7px;flex-wrap:wrap;padding:0 2px 8px}
   #attChips:empty{display:none}
   .attChip{display:inline-flex;align-items:center;gap:6px;background:#15171c;border:1px solid var(--line);border-radius:9px;padding:3px 6px 3px 9px;font-size:12.5px;color:#cfd2d8;max-width:100%}
@@ -1055,7 +1060,7 @@ function projNameOf(s){ const p = projects.find(x => x.path === s.projectPath); 
 function state(){
   const t = currentThread();
   return {
-    version: '27.0',
+    version: '28.0',
     models: modelsList.map(m => m.label),
     model: currentModelEntry().label,
     effort: SET.effort, mode: SET.mode,
@@ -1079,6 +1084,7 @@ function replay(thread){
     else {
       emit({ type: 'text', text: m.content });
       if (Array.isArray(m.steps) && m.steps.length) emit({ type: 'steps', steps: m.steps });
+      if (m.built) emit({ type: 'previewlink', name: m.built });
     }
   });
 }
@@ -1538,6 +1544,27 @@ function openHtmlInBrowser(name, content){
   const url = URL.createObjectURL(new Blob([content], { type: "text/html" }));
   window.open(url, "_blank");
 }
+// Webseite direkt im Chat anzeigen (Vorschau-Karte)
+function addInlinePreview(name, html){
+  const d = document.createElement('div');
+  d.className = 'previewCard';
+  const head = document.createElement('div'); head.className = 'pcHead';
+  const t = document.createElement('span'); t.textContent = '🌐 ' + name;
+  const full = document.createElement('button');
+  full.type = 'button'; full.className = 'btn small'; full.textContent = '⛶ Vollbild';
+  full.onclick = () => openRunPreview(name, html);
+  const ext = document.createElement('button');
+  ext.type = 'button'; ext.className = 'btn small'; ext.textContent = '🌐 Im Browser';
+  ext.onclick = () => openHtmlInBrowser(name, html);
+  head.append(t, full, ext);
+  const iframe = document.createElement('iframe');
+  iframe.className = 'pcFrame';
+  iframe.setAttribute('sandbox', 'allow-scripts allow-modals');
+  iframe.srcdoc = html;
+  d.append(head, iframe);
+  log.appendChild(d); maybeScroll();
+  return d;
+}
 function openRunPreview(name, content){
   let src = content !== undefined ? content : (files[name] && files[name].content);
   if (src === undefined) return;
@@ -1790,8 +1817,9 @@ async function agent(text){
           return 'Gebaut: build-index.html (' + h.length + ' Zeichen)';
         });
       if (okB && builtHtml) {
-        emit({ type: 'info', text: '🔨 Build fertig – Vorschau wird geöffnet' });
-        setTimeout(() => openRunPreview('build-index.html', builtHtml), 350);
+        emit({ type: 'info', text: '🔨 Build fertig – die Webseite ist unten im Chat zu sehen' });
+        addInlinePreview('build-index.html', builtHtml);
+        if (assistantMsg) assistantMsg.built = 'build-index.html';
       }
     }
     // Veröffentlichen
@@ -1878,7 +1906,7 @@ async function handleSlashText(text){
 function state(){
   const t = currentThread();
   return {
-    version: '27.0',
+    version: '28.0',
     models: modelsList.map(m => m.label),
     model: currentModelEntry().label,
     effort: SET.effort, mode: SET.mode,
@@ -1903,6 +1931,7 @@ function replay(thread){
     else {
       emit({ type: 'text', text: m.content });
       if (Array.isArray(m.steps) && m.steps.length) emit({ type: 'steps', steps: m.steps });
+      if (m.built) emit({ type: 'previewlink', name: m.built });
     }
   });
 }
@@ -2324,6 +2353,13 @@ function handle(ev) {
     let b = cards.__live;
     if (!b) { b = bubble('a', ''); cards.__live = b; }
     b.textContent = stripToolLines(ev.text) || '…'; maybeScroll();
+  }
+  else if (ev.type === 'previewlink') {
+    const row = document.createElement('div'); row.className = 'codeRow';
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'btn small good'; b.textContent = '▶ ' + ev.name + ' ansehen';
+    b.onclick = () => openRunPreview(ev.name);
+    row.appendChild(b); log.appendChild(row); maybeScroll();
   }
   else if (ev.type === 'steps') {
     if (window.__renderSteps) log.appendChild(window.__renderSteps(ev.steps));
