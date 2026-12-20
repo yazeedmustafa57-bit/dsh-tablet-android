@@ -140,6 +140,8 @@
   .stepCard ol.phases{margin:0;padding:0;list-style:none}
   .stepCard li.phase{display:flex;flex-wrap:wrap;align-items:baseline;gap:9px;color:#d6d8dd;padding:3px 0;font-size:14px}
   .stepCard li.phase.pending{opacity:.42}
+  .stepCard li.phase.skip{opacity:.55}
+  .stepCard li.phase.skip .pIcon{color:var(--faint)}
   .stepCard li.phase .pIcon{width:16px;text-align:center;flex:none;color:var(--ok);font-size:13px}
   .stepCard li.phase.bad .pIcon{color:var(--err)}
   .stepCard li.phase .pName{font-weight:600}
@@ -149,6 +151,16 @@
   .stepCard li.phase .pNote{flex:1 0 100%;margin:2px 0 2px 25px;color:var(--muted);font-size:12.5px}
   .spin{display:inline-block;width:12px;height:12px;border:2px solid #333842;border-top-color:var(--accent);border-radius:50%;animation:rot .7s linear infinite;flex:none;vertical-align:-1px}
   @keyframes rot{to{transform:rotate(360deg)}}
+  /* Feinschliff */
+  .m{animation:msgIn .18s ease}
+  @keyframes msgIn{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+  .tool,.stepCard{transition:border-color .2s}
+  .btn,.chip,.round,.ib{transition:background .15s,color .15s}
+  button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .heroKeyHint{max-width:480px;margin:16px auto 0;text-align:center;font-size:13.5px;color:#e8cfa0;
+    background:#211a12;border:1px solid #4d3d22;border-radius:12px;padding:10px 13px;line-height:1.5}
+  .heroKeyHint .linkBtn{color:#ffd9a0;text-decoration:underline;background:none;border:0;cursor:pointer;font:inherit;padding:0}
+  .round.send:disabled{opacity:.4}
   #attChips{display:flex;gap:7px;flex-wrap:wrap;padding:0 2px 8px}
   #attChips:empty{display:none}
   .attChip{display:inline-flex;align-items:center;gap:6px;background:#15171c;border:1px solid var(--line);border-radius:9px;padding:3px 6px 3px 9px;font-size:12.5px;color:#cfd2d8;max-width:100%}
@@ -212,7 +224,7 @@
     <button id="jumpBtn" hidden>↓ Neue Antworten</button>
     <div class="composer">
       <div id="attChips"></div>
-      <textarea id="inp" rows="2" placeholder="Nachricht schreiben … (@ für Dateien)"></textarea>
+      <textarea id="inp" rows="2" placeholder="Nachricht schreiben … (@ für Dateien, / für Befehle)"></textarea>
       <div class="bar">
         <button class="chip" id="plusBtn" data-ic="plus" title="Datei erwähnen"></button>
         <button class="chip" id="modelBtn"><span id="modelTxt">Modell</span><span data-ic="chev"></span></button>
@@ -921,7 +933,8 @@ function phaseRowEl(p){
 }
 function paintPhase(p){
   p.el.className = "phase " + p.status;
-  p.iconEl.innerHTML = p.status === "run" ? '<span class="spin"></span>' : (p.status === "bad" ? "✗" : (p.status === "ok" ? "✓" : "•"));
+  p.iconEl.innerHTML = p.status === "run" ? '<span class="spin"></span>'
+    : p.status === "bad" ? "✗" : p.status === "ok" ? "✓" : p.status === "skip" ? "–" : "•";
 }
 function tickPhases(){
   if (!turn) return;
@@ -993,8 +1006,9 @@ function finishTurnSteps(ok){
   if (turn.idx >= 0 && turn.idx < 3) completePhase(turn.phases[turn.idx], !ok);
   turn.phases.forEach((p, i) => {
     if (p.status === "pending") {
-      p.status = ok ? "ok" : "bad"; p.startedAt = now; p.endedAt = now;
-      p.durEl.textContent = i === 3 ? fmtDur(now - turn.start) : "0,0s";
+      // Nicht gelaufene Phasen nicht als roten Fehler zeigen – nur neutral „übersprungen“
+      p.status = ok ? "ok" : "skip"; p.startedAt = now; p.endedAt = now;
+      p.durEl.textContent = i === 3 ? fmtDur(now - turn.start) : (ok ? "0,0s" : "–");
       paintPhase(p);
     }
   });
@@ -1041,7 +1055,7 @@ function projNameOf(s){ const p = projects.find(x => x.path === s.projectPath); 
 function state(){
   const t = currentThread();
   return {
-    version: '26.0',
+    version: '27.0',
     models: modelsList.map(m => m.label),
     model: currentModelEntry().label,
     effort: SET.effort, mode: SET.mode,
@@ -1864,7 +1878,7 @@ async function handleSlashText(text){
 function state(){
   const t = currentThread();
   return {
-    version: '26.0',
+    version: '27.0',
     models: modelsList.map(m => m.label),
     model: currentModelEntry().label,
     effort: SET.effort, mode: SET.mode,
@@ -2106,7 +2120,7 @@ window.__dsh = {
   get sessions(){ return sessions; },
   inlineAssets, validateHtml, buildHtml, runShell, captureJs, capturePy,
   parseCodeBlocks, saveBlock, state, cleanKey, openRunPreview, saveFiles, previewFile: __openPreview,
-  openHtmlInBrowser
+  openHtmlInBrowser, beginTurnSteps, finishTurnSteps
 };
 
 window.NovaDemo = {
@@ -2125,6 +2139,24 @@ renderProjects();
 updateSkillBadge();
 renderAttChips();
 loadFreeModels();
+
+// Sende-Knopf nur aktiv, wenn etwas eingegeben ist (wie eine professionelle App)
+function syncSend(){ const b = $('sendBtn'); if (b) b.disabled = !$('inp').value.trim(); }
+$('inp').addEventListener('input', syncSend);
+setTimeout(syncSend, 0);
+window.__syncSend = syncSend;
+
+// Freundlicher Start-Hinweis, wenn noch kein Key eingerichtet ist
+setTimeout(() => {
+  if (orKey || apiKey) return;
+  const hero = $('hero');
+  if (!hero || hero.querySelector('.heroKeyHint')) return;
+  const hint = document.createElement('p');
+  hint.className = 'heroKeyHint';
+  hint.innerHTML = '🔑 Noch kein KI-Key eingerichtet – <button class="linkBtn" type="button">jetzt einrichten</button> (kostenlos mit OpenRouter).';
+  hint.querySelector('.linkBtn').onclick = () => { hint.remove(); window.__openSettings(); };
+  hero.appendChild(hint);
+}, 600);
 })();
 </script>
 <script>
